@@ -1,0 +1,68 @@
+{
+  "name": "generator-dzangolab-azure",
+  "version": "0.0.0",
+  "description": "Yeoman generators for Pulumi projects that provision Azure resources and Docker Swarm clusters",
+  "keywords": [
+    "azure",
+    "devops",
+    "pulumi",
+    "yeoman-generator"
+  ],
+  "homepage": "https://github.com/dzangolab/generator-dzangolab-azure",
+  "bugs": {
+    "url": "https://github.com/dzangolab/generator-dzangolab-azure/issues",
+    "email": "support+iac-generators@dzango.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dzangolab/generator-dzangolab-azure.git"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "Dzango Technologies",
+    "email": "info@dzango.com",
+    "url": "https://dzango.com"
+  },
+  "type": "module",
+  "exports": "./generators/app/index.js",
+  "files": [
+    "generators"
+  ],
+  "scripts": {
+    "commitlint": "node @commitlint/prompt-cli/cli.js",
+    "lint": "biome lint .",
+    "lint:fix": "biome lint --write .",
+    "prepare": "husky",
+    "release": "shipjs prepare",
+    "sort-package": "npx sort-package-json",
+    "pretest": "biome lint .",
+    "test": "NODE_OPTIONS=--experimental-vm-modules jest"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "transform": {}
+  },
+  "dependencies": {
+    "yeoman-environment": "8.9.0",
+    "yeoman-generator": "10.3.1",
+    "yosay": "3.0.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "chalk": "6.0.1",
+    "husky": "9.1.7",
+    "jest": "30.5.2",
+    "shipjs": "0.28.4",
+    "sort-package-json": "4.1.0",
+    "yeoman-assert": "3.1.1",
+    "yeoman-test": "11.8.2"
+  },
+  "overrides": {
+    "conventional-changelog-angular": "8.3.1"
+  },
+  "engines": {
+    "node": "^20.17.0 || >=22.9.0"
+  }
+}
