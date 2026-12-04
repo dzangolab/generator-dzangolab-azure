@@ -1,81 +1,107 @@
+import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it, jest } from "@jest/globals";
+import Generator from "yeoman-generator";
 import helpers from "yeoman-test";
 
-// The registry is empty here on purpose, so these tests keep proving "before any generator exists"
-// after the first generator is added to the real menu.
+// Test-only stand-ins for real generators (none exists before resource-group): each writes the
+// options it was composed with to a file named after itself, so the test can tell which one ran.
+const buildStandInGenerator = (name) =>
+  class extends Generator {
+    writing() {
+      const { folderName, projectName, stackName } = this.options;
+
+      this.fs.writeJSON(this.destinationPath(`${name}.json`), { folderName, projectName, stackName });
+    }
+  };
+
+const FirstStandInGenerator = buildStandInGenerator("first-stand-in");
+const SecondStandInGenerator = buildStandInGenerator("second-stand-in");
+
+const { buildMenuQuestion } = await import("../generators/app/menu.js");
+
 jest.unstable_mockModule("../generators/app/menu.js", () => ({
-  MENU_ENTRIES: [],
-  MENU_GROUPS: ["Docker", "Pulumi", "Other"],
+  buildMenuQuestion,
+  MENU_ENTRIES: [
+    { Generator: FirstStandInGenerator, group: "Other", name: "First stand-in", path: "../first-stand-in/index.js", value: "first-stand-in" },
+    { Generator: SecondStandInGenerator, group: "Other", name: "Second stand-in", path: "../second-stand-in/index.js", value: "second-stand-in" },
+  ],
 }));
 
-const { default: AzureGenerator, toChoices } = await import("../generators/app/index.js");
+const { default: AzureGenerator } = await import("../generators/app/index.js");
 
-const appPath = fileURLToPath(new URL("../generators/app/index.js", import.meta.url));
+const answers = {
+  chosenFolderName: "acme-resources",
+  project: "second-stand-in",
+  projectName: "acme-resources",
+  stackName: "prod",
+};
 
-const buildMenuEntry = (group, value) => ({ group, name: value, value });
+const run = (overrides = {}) =>
+  helpers
+    .run(AzureGenerator, { resolved: fileURLToPath(new URL("../generators/app/index.js", import.meta.url)) })
+    .withAnswers({ ...answers, ...overrides });
 
-describe("toChoices", () => {
-  it("shows the groups Docker, Pulumi, Other in that order, each under its own name", () => {
-    const choices = toChoices([buildMenuEntry("Other", "vnet"), buildMenuEntry("Pulumi", "pulumi-azure-backend"), buildMenuEntry("Docker", "swarm")]);
-
-    expect(choices).toEqual([
-      { separator: "── Docker ──", type: "separator" },
-      { name: "swarm", value: "swarm" },
-      { separator: "── Pulumi ──", type: "separator" },
-      { name: "pulumi-azure-backend", value: "pulumi-azure-backend" },
-      { separator: "── Other ──", type: "separator" },
-      { name: "vnet", value: "vnet" },
-    ]);
-  });
-
-  it("keeps the generators of a group in the order they are listed", () => {
-    const docker = ["swarm", "leader", "managers", "workers", "ansible"];
-
-    const values = toChoices(docker.map((value) => buildMenuEntry("Docker", value))).map((choice) => choice.value);
-
-    expect(values).toEqual([undefined, ...docker]);
-  });
-
-  it("hides a group that has no generator", () => {
-    const choices = toChoices([buildMenuEntry("Other", "vnet")]);
-
-    expect(choices.filter((choice) => choice.type === "separator")).toEqual([
-      { separator: "── Other ──", type: "separator" },
-    ]);
-  });
-
-  it("never gives a separator without a name, the generator-dzangolab-iac `undefined` heading", () => {
-    const choices = toChoices([buildMenuEntry("Docker", "swarm"), buildMenuEntry("Pulumi", "pulumi-azure-backend"), buildMenuEntry("Other", "vnet")]);
-
-    for (const choice of choices.filter((each) => each.type === "separator")) {
-      expect(typeof choice.separator).toBe("string");
-    }
-  });
-
-  it("gives no choice at all when there is no generator", () => {
-    expect(toChoices([])).toEqual([]);
-  });
-});
-
-describe("yo dzangolab-azure, before any generator exists", () => {
-  const run = (logged = []) =>
-    helpers.run(AzureGenerator, { resolved: appPath }).onGenerator((generator) => {
-      generator.log = (message) => logged.push(message);
-    });
-
-  it("asks no question", async () => {
+describe("yo dzangolab-azure, choosing a generator", () => {
+  it("asks the menu first, then the project name, the folder name and the stack name", async () => {
     const result = await run();
 
-    expect(result.askedQuestions).toEqual([]);
+    expect(result.askedQuestions.map((question) => question.name)).toEqual([
+      "project",
+      "projectName",
+      "chosenFolderName",
+      "stackName",
+    ]);
   });
 
-  it("says no generator is available yet, and writes no file", async () => {
-    const logged = [];
-    const result = await run(logged);
+  it("shows the menu with no `list` deprecation warning", async () => {
+    const warn = jest.spyOn(console, "warn");
 
-    expect(logged).toEqual(["No generators available yet."]);
-    expect(Object.keys(result.getSnapshot())).toEqual([]);
+    await run();
+
+    expect(warn).not.toHaveBeenCalled();
+
+    warn.mockRestore();
+  });
+
+  it("runs the chosen generator, and only that one, with the three common answers", async () => {
+    const result = await run();
+
+    result.assertJsonFileContent("second-stand-in.json", {
+      folderName: "acme-resources",
+      projectName: "acme-resources",
+      stackName: "prod",
+    });
+    result.assertNoFile("first-stand-in.json");
+  });
+
+  it("composes the chosen generator with its own path", async () => {
+    const composed = [];
+
+    await run().onGenerator((generator) => {
+      const composeWith = generator.composeWith.bind(generator);
+
+      generator.composeWith = (generatorReference, ...rest) => {
+        composed.push(generatorReference);
+
+        return composeWith(generatorReference, ...rest);
+      };
+    });
+
+    expect(composed).toEqual([{ Generator: SecondStandInGenerator, path: "../second-stand-in/index.js" }]);
+  });
+
+  it("proposes the current folder's name and the chosen generator's name as the project name", async () => {
+    const result = await run({ projectName: undefined });
+
+    result.assertJsonFileContent("second-stand-in.json", { projectName: `${basename(result.cwd)}-second-stand-in` });
+  });
+
+  it("passes a typed folder name on when Other is chosen", async () => {
+    const result = await run({ chosenFolderName: "Other", otherFolderName: "infra-rg" });
+
+    expect(result.askedQuestions.map((question) => question.name)).toContain("otherFolderName");
+    result.assertJsonFileContent("second-stand-in.json", { folderName: "infra-rg" });
   });
 });

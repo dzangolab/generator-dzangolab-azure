@@ -1,6 +1,31 @@
-// The menu groups, in the order `yo dzangolab-azure` shows them.
 export const MENU_GROUPS = ["Docker", "Pulumi", "Other"];
 
-// The generators the menu offers, each { Generator, group, name, path, value }, in menu order
-// within its group. Empty until the first generator (resource-group) is added.
+// The generators the menu offers, in menu order within their group. Each entry is
+// { Generator, group, name, path, value }:
+// - `name` is only the label shown in the menu;
+// - `value` is the generator's name (as in `yo dzangolab-azure:<value>`), used in the default
+//   project and folder names;
+// - `path` is relative to `generators/app/`, e.g. `../resource-group/index.js`.
+// Empty until the first generator (resource-group) is added.
 export const MENU_ENTRIES = [];
+
+export const toChoices = (entries) =>
+  MENU_GROUPS.flatMap((group) => {
+    const groupEntries = entries.filter((entry) => entry.group === group);
+
+    if (groupEntries.length === 0) {
+      return [];
+    }
+
+    return [
+      { separator: `── ${group} ──`, type: "separator" },
+      ...groupEntries.map(({ name, value }) => ({ name, value })),
+    ];
+  });
+
+export const buildMenuQuestion = (entries) => ({
+  choices: toChoices(entries),
+  message: "What IaC code do you wish to generate?",
+  name: "project",
+  type: "select",
+});
