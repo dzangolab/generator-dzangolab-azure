@@ -5,8 +5,6 @@ import Generator from "yeoman-generator";
 import { buildCommonQuestions, toCommonOptions } from "../pulumi/commonOptions.js";
 import { buildMenuQuestion, MENU_ENTRIES } from "./menu.js";
 
-// `yo dzangolab-azure`: choose a generator from the menu, answer the common questions once, then
-// run the chosen generator with those answers.
 export default class AzureGenerator extends Generator {
   async prompting() {
     if (MENU_ENTRIES.length === 0) {
@@ -24,12 +22,12 @@ export default class AzureGenerator extends Generator {
     this.commonOptions = toCommonOptions(commonAnswers);
   }
 
-  writing() {
+  async writing() {
     // Nothing was chosen when the menu is empty, and yeoman still runs this step.
     if (!this.chosenEntry) {
       return;
     }
 
-    this.composeWith({ Generator: this.chosenEntry.Generator, path: this.chosenEntry.path }, this.commonOptions);
+    await this.composeWith({ Generator: this.chosenEntry.Generator, path: this.chosenEntry.path }, this.commonOptions);
   }
 }
