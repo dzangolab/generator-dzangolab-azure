@@ -24,9 +24,10 @@ export const buildCommonQuestions = ({ currentFolderName, generatorName }) => [
     type: "input",
   },
   {
-    choices: (answers) => [...new Set([answers.projectName, generatorName]), OTHER_FOLDER_CHOICE],
+    // Named like the option, so a generator given `folderName` does not ask it again.
+    choices: (answers) => [...new Set([answers.projectName, generatorName].filter(Boolean)), OTHER_FOLDER_CHOICE],
     message: "What is the folder name?",
-    name: "chosenFolderName",
+    name: "folderName",
     type: "select",
   },
   {
@@ -34,7 +35,7 @@ export const buildCommonQuestions = ({ currentFolderName, generatorName }) => [
     name: "otherFolderName",
     type: "input",
     validate: validateFolderName,
-    when: (answers) => answers.chosenFolderName === OTHER_FOLDER_CHOICE,
+    when: (answers) => answers.folderName === OTHER_FOLDER_CHOICE,
   },
   {
     message: "What is the name of the stack to create?",
@@ -44,8 +45,8 @@ export const buildCommonQuestions = ({ currentFolderName, generatorName }) => [
   },
 ];
 
-export const toCommonOptions = ({ chosenFolderName, otherFolderName, projectName, stackName }) => ({
-  folderName: chosenFolderName === OTHER_FOLDER_CHOICE ? otherFolderName : chosenFolderName,
+export const toCommonOptions = ({ folderName, otherFolderName, projectName, stackName }) => ({
+  folderName: folderName === OTHER_FOLDER_CHOICE ? otherFolderName : folderName,
   projectName,
   stackName,
 });

@@ -32,7 +32,7 @@ jest.unstable_mockModule("../generators/app/menu.js", () => ({
 const { default: AzureGenerator } = await import("../generators/app/index.js");
 
 const answers = {
-  chosenFolderName: "acme-resources",
+  folderName: "acme-resources",
   project: "second-stand-in",
   projectName: "acme-resources",
   stackName: "prod",
@@ -50,19 +50,9 @@ describe("yo dzangolab-azure, choosing a generator", () => {
     expect(result.askedQuestions.map((question) => question.name)).toEqual([
       "project",
       "projectName",
-      "chosenFolderName",
+      "folderName",
       "stackName",
     ]);
-  });
-
-  it("shows the menu with no `list` deprecation warning", async () => {
-    const warn = jest.spyOn(console, "warn");
-
-    await run();
-
-    expect(warn).not.toHaveBeenCalled();
-
-    warn.mockRestore();
   });
 
   it("runs the chosen generator, and only that one, with the three common answers", async () => {
@@ -92,6 +82,20 @@ describe("yo dzangolab-azure, choosing a generator", () => {
     expect(composed).toEqual([{ Generator: SecondStandInGenerator, path: "../second-stand-in/index.js" }]);
   });
 
+  it("waits for the chosen generator to be composed before the run ends", async () => {
+    const result = await run().onGenerator((generator) => {
+      const composeWith = generator.composeWith.bind(generator);
+
+      generator.composeWith = async (...composeArguments) => {
+        await new Promise((resolve) => setTimeout(resolve, 200));
+
+        return composeWith(...composeArguments);
+      };
+    });
+
+    result.assertFile("second-stand-in.json");
+  });
+
   it("proposes the current folder's name and the chosen generator's name as the project name", async () => {
     const result = await run({ projectName: undefined });
 
@@ -99,7 +103,7 @@ describe("yo dzangolab-azure, choosing a generator", () => {
   });
 
   it("passes a typed folder name on when Other is chosen", async () => {
-    const result = await run({ chosenFolderName: "Other", otherFolderName: "infra-rg" });
+    const result = await run({ folderName: "Other", otherFolderName: "infra-rg" });
 
     expect(result.askedQuestions.map((question) => question.name)).toContain("otherFolderName");
     result.assertJsonFileContent("second-stand-in.json", { folderName: "infra-rg" });

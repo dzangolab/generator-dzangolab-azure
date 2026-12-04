@@ -1,5 +1,6 @@
-import { describe, expect, it } from "@jest/globals";
+import { describe, expect, it, jest } from "@jest/globals";
 
+import optionOrPrompt from "../generators/pulumi/optionOrPrompt.js";
 import {
   buildCommonQuestions,
   toCommonOptions,
@@ -15,7 +16,7 @@ describe("buildCommonQuestions", () => {
   it("asks the project name, the folder name and the stack name, in that order", () => {
     expect(questions.map((question) => question.name)).toEqual([
       "projectName",
-      "chosenFolderName",
+      "folderName",
       "otherFolderName",
       "stackName",
     ]);
@@ -26,7 +27,7 @@ describe("buildCommonQuestions", () => {
   });
 
   it("offers the project name, the generator's name and Other as folder names", () => {
-    expect(findQuestion("chosenFolderName").choices({ projectName: "acme-resources" })).toEqual([
+    expect(findQuestion("folderName").choices({ projectName: "acme-resources" })).toEqual([
       "acme-resources",
       "resource-group",
       "Other",
@@ -34,7 +35,7 @@ describe("buildCommonQuestions", () => {
   });
 
   it("offers a name once when the project name is the generator's name", () => {
-    expect(findQuestion("chosenFolderName").choices({ projectName: "resource-group" })).toEqual([
+    expect(findQuestion("folderName").choices({ projectName: "resource-group" })).toEqual([
       "resource-group",
       "Other",
     ]);
@@ -43,8 +44,21 @@ describe("buildCommonQuestions", () => {
   it("asks for a typed folder name only when Other is chosen", () => {
     const { when } = findQuestion("otherFolderName");
 
-    expect(when({ chosenFolderName: "Other" })).toBe(true);
-    expect(when({ chosenFolderName: "resource-group" })).toBe(false);
+    expect(when({ folderName: "Other" })).toBe(true);
+    expect(when({ folderName: "resource-group" })).toBe(false);
+  });
+});
+
+describe("buildCommonQuestions, for a generator given the answers as options", () => {
+  it("asks none of them again", async () => {
+    const prompt = jest.fn(async () => ({}));
+    const generator = { options: { folderName: "infra-rg", projectName: "infra-resource-group", stackName: "prod" }, prompt };
+
+    await optionOrPrompt.call(generator, questions);
+
+    const stillAsked = prompt.mock.calls.flatMap(([prompts]) => prompts);
+    expect(stillAsked.map((question) => question.name)).toEqual(["otherFolderName"]);
+    expect(stillAsked[0].when({})).toBe(false);
   });
 });
 
@@ -70,7 +84,7 @@ describe("validateStackName", () => {
 
 describe("toCommonOptions", () => {
   it("passes the chosen folder name on", () => {
-    expect(toCommonOptions({ chosenFolderName: "resource-group", projectName: "infra-resource-group", stackName: "prod" })).toEqual({
+    expect(toCommonOptions({ folderName: "resource-group", projectName: "infra-resource-group", stackName: "prod" })).toEqual({
       folderName: "resource-group",
       projectName: "infra-resource-group",
       stackName: "prod",
@@ -78,7 +92,7 @@ describe("toCommonOptions", () => {
   });
 
   it("passes the typed folder name on when Other was chosen", () => {
-    expect(toCommonOptions({ chosenFolderName: "Other", otherFolderName: "infra-rg", projectName: "p", stackName: "prod" })).toMatchObject({
+    expect(toCommonOptions({ folderName: "Other", otherFolderName: "infra-rg", projectName: "p", stackName: "prod" })).toMatchObject({
       folderName: "infra-rg",
     });
   });
