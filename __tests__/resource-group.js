@@ -105,12 +105,13 @@ describe("yo dzangolab-azure:resource-group", () => {
     result.assertFile("acme-resource-group/index.ts");
   });
 
-  it("pins the dependencies to the versions of the base generator", async () => {
+  it("writes the base generator's versions into package.json", async () => {
     const result = await runDirectly();
+    const { versions } = result.generator.options;
 
     result.assertJsonFileContent("acme-resource-group/package.json", {
-      dependencies: { "@pulumi/azure-native": "^3", "@pulumi/pulumi": "^3" },
-      devDependencies: { "@types/node": "^25", typescript: "^5" },
+      dependencies: { "@pulumi/azure-native": versions.pulumi_azure_native, "@pulumi/pulumi": versions.pulumi },
+      devDependencies: { "@types/node": versions.types_node, typescript: versions.typescript },
     });
   });
 
