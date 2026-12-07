@@ -20,23 +20,11 @@ class PulumiGenerator extends Generator {
       typescript: "^5",
     };
 
-    this.option("createStackConfig", {
-      type: Boolean,
-      default: true,
-      desc: "Whether to generate the stack config"
-    });
-
-    this.option("environment", {
-      type: String,
-      default: "staging",
-      desc: "Environment (i.e. Pulumi stack)"
-    });
-
-    this.option("prefix", {
+    this.option("folderName", {
       type: String,
       required: false,
       default: undefined,
-      desc: "String to prefix the default project name with"
+      desc: "Folder the project is generated in, inside the current folder"
     });
 
     this.option("projectName", {
@@ -46,26 +34,12 @@ class PulumiGenerator extends Generator {
       desc: "Pulumi project name"
     });
 
-    this.option("usePrefixInFolderName", {
-      type: Boolean,
-      default: false,
-      desc: "Whether to use the prefix in the project folder name"
+    this.option("stackName", {
+      type: String,
+      required: false,
+      default: undefined,
+      desc: "Pulumi stack to create the config for"
     });
-  }
-
-  _getDefaultProjectName() {
-    return this.options.prefix ? `${this.options.prefix}-${this.name}` : this.name;
-  }
-
-  _getFolderName() {
-    const projectName = this.props.projectName;
-    const prefixed = projectName.startsWith(`${this.options.prefix}-`);
-
-    if (!this.options.usePrefixInFolderName && prefixed) {
-      return projectName.substr(this.options.prefix.length + 1);
-    }
-
-    return this.props.projectName;
   }
 }
 
