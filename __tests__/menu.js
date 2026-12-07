@@ -50,6 +50,10 @@ describe("buildMenuQuestion", () => {
 });
 
 describe("the menu", () => {
+  it("offers at least one generator, since the CLI has nothing to show without one", () => {
+    expect(MENU_ENTRIES.length).toBeGreaterThan(0);
+  });
+
   it("puts every generator in one of the groups Docker, Pulumi, Other, so none is silently hidden", () => {
     for (const menuEntry of MENU_ENTRIES) {
       expect(MENU_GROUPS).toContain(menuEntry.group);

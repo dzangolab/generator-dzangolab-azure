@@ -1,0 +1,8 @@
+config:
+  <%= projectName %>:location: <%= location %>
+  <%= projectName %>:name: <%= stackName %>
+  <%= projectName %>:protect: "false"
+  <%= projectName %>:resourceGroupName: <%= resourceGroupName %>
+  <%= projectName %>:retainOnDelete: "false"
+  <%= projectName %>:tags:
+    env: <%= stackName %>

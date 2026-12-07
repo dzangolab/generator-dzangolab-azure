@@ -52,6 +52,28 @@ describe("optionOrPrompt", () => {
     expect(props.projectName).toBe(false);
   });
 
+  it("gives a later question's default the answers passed as options", async () => {
+    const prompt = jest.fn().mockResolvedValue({});
+    const context = { options: { projectName: "acme-resource-group" }, prompt };
+    const resourceGroupNameQuestion = { default: (answers) => answers.projectName, name: "resourceGroupName" };
+
+    await optionOrPrompt.call(context, [prompts[0], resourceGroupNameQuestion]);
+
+    const [[askedQuestions]] = prompt.mock.calls;
+    expect(askedQuestions[0].default({})).toBe("acme-resource-group");
+  });
+
+  it("lets a typed answer win over an option of the same name in a later question's default", async () => {
+    const prompt = jest.fn().mockResolvedValue({});
+    const context = { options: { projectName: "acme-resource-group" }, prompt };
+    const echoQuestion = { default: (answers) => answers.projectName, name: "echo" };
+
+    await optionOrPrompt.call(context, [prompts[0], echoQuestion]);
+
+    const [[askedQuestions]] = prompt.mock.calls;
+    expect(askedQuestions[0].default({ projectName: "typed" })).toBe("typed");
+  });
+
   it("keeps a number option as a number", async () => {
     const context = { options: { location: 3, projectName: "acme-resource-group" }, prompt: jest.fn() };
 
