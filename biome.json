@@ -73,7 +73,6 @@
 			"**",
 			"!**/.gitignore",
 			"!**/templates",
-			"!__tests__",
 			"!coverage",
 			"!ship.config.cjs"
 		]

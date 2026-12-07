@@ -45,6 +45,9 @@ function normalize(option){
         return option;
       }
     }
+
+    // Numbers and other values are kept as they are.
+    return option;
 }
 
 export default optionOrPrompt;
