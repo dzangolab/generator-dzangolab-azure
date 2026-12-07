@@ -39,7 +39,7 @@ describe("toChoices", () => {
     ]);
   });
 
-  it("never gives a separator without a name, the generator-dzangolab-iac `undefined` heading", () => {
+  it("never gives a separator without a name", () => {
     const choices = toChoices([buildMenuEntry("Docker", "swarm"), buildMenuEntry("Pulumi", "pulumi-azure-backend"), buildMenuEntry("Other", "vnet")]);
 
     for (const choice of choices.filter((each) => each.type === "separator")) {
