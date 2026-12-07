@@ -19,14 +19,18 @@ export const validateStackName = (stackName) =>
 export const buildCommonQuestions = ({ currentFolderName, generatorName }) => [
   {
     default: `${currentFolderName}-${generatorName}`,
-    message: "What is the name of the project?",
+    message: "Name of the project",
     name: "projectName",
     type: "input",
   },
   {
     // Named like the option, so a generator given `folderName` does not ask it again.
-    choices: (answers) => [...new Set([answers.projectName, generatorName].filter(Boolean)), OTHER_FOLDER_CHOICE],
-    message: "What is the folder name?",
+    // A project name that is not a single folder name, such as `../infra`, is not offered.
+    choices: (answers) => [
+      ...new Set([answers.projectName, generatorName].filter((name) => name && validateFolderName(name) === true)),
+      OTHER_FOLDER_CHOICE,
+    ],
+    message: "Folder name",
     name: "folderName",
     type: "select",
   },
@@ -38,7 +42,7 @@ export const buildCommonQuestions = ({ currentFolderName, generatorName }) => [
     when: (answers) => answers.folderName === OTHER_FOLDER_CHOICE,
   },
   {
-    message: "What is the name of the stack to create?",
+    message: "Name of the stack to create",
     name: "stackName",
     type: "input",
     validate: validateStackName,

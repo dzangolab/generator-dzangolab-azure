@@ -41,6 +41,10 @@ describe("buildCommonQuestions", () => {
     ]);
   });
 
+  it("does not offer a project name that is not a single folder name", () => {
+    expect(findQuestion("folderName").choices({ projectName: "../infra" })).toEqual(["resource-group", "Other"]);
+  });
+
   it("asks for a typed folder name only when Other is chosen", () => {
     const { when } = findQuestion("otherFolderName");
 
