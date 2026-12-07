@@ -3,10 +3,10 @@ import { basename } from "node:path";
 import { buildCommonQuestions, toCommonOptions } from "../pulumi/commonOptions.js";
 import PulumiGenerator from "../pulumi/index.js";
 
-// The questions and settings are those of the user manual's resource group page:
-// https://github.com/dzangolab/docs-dzangolab-iac-generator/blob/c2c0f38/docs/Azure/resource-group.md
 const DEFAULT_LOCATION = "germanywestcentral";
 
+// The questions and settings are those of the user manual's resource group page:
+// https://github.com/dzangolab/docs-dzangolab-iac-generator/blob/c2c0f38/docs/Azure/resource-group.md
 export default class ResourceGroupGenerator extends PulumiGenerator {
   constructor(args, opts) {
     super(args, opts);

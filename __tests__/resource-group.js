@@ -32,6 +32,72 @@ const GENERATED_FILES = [
   "tsconfig.json",
 ];
 
+// The generated config.ts and index.ts, as the manual's "config.ts and index.ts" and "Common stack
+// settings" pages describe them. They hold no template placeholders, so any change to them is a
+// change to what every generated project deploys.
+const EXPECTED_CONFIG_TS = `import { Config, getStack, StackReferenceOutputDetails } from "@pulumi/pulumi";
+
+export const getConfig = async () => {
+  const stackConfig = new Config();
+
+  return {
+    location: stackConfig.get("location") || "germanywestcentral",
+    name: stackConfig.get("name") || getStack(),
+    protect: stackConfig.getBoolean("protect"),
+    resourceGroupName: stackConfig.get("resourceGroupName"),
+    retainOnDelete: stackConfig.getBoolean("retainOnDelete"),
+    tags: stackConfig.getObject<{ [key: string]: string }>("tags"),
+  };
+};
+
+function getValue<T>(input: StackReferenceOutputDetails, defaultValue?: T): T {
+  if (input && input.value) {
+    return <T>input.value!;
+  }
+
+  if (input && input.secretValue) {
+    return <T>input.secretValue!;
+  }
+
+  if (!defaultValue) {
+    throw new Error("A value is required");
+  }
+
+  return defaultValue;
+}
+`;
+
+const EXPECTED_INDEX_TS = `import { ResourceGroup } from "@pulumi/azure-native/resources";
+
+import { getConfig } from "./config";
+
+export = async () => {
+  const config = await getConfig();
+
+  const options = {
+    protect: config.protect,
+    retainOnDelete: config.retainOnDelete,
+  };
+
+  const resourceGroup = new ResourceGroup(
+    config.name,
+    {
+      ...(config.resourceGroupName && { resourceGroupName: config.resourceGroupName }),
+      location: config.location,
+      tags: config.tags,
+    },
+    options
+  );
+
+  return {
+    id: resourceGroup.id,
+    location: resourceGroup.location,
+    name: config.name,
+    resourceGroupName: resourceGroup.name,
+  };
+};
+`;
+
 describe("yo dzangolab-azure:resource-group", () => {
   it("asks the three common prompts, then the Azure region and the name of the resource group", async () => {
     const result = await runDirectly();
@@ -115,12 +181,23 @@ describe("yo dzangolab-azure:resource-group", () => {
     });
   });
 
-  it("returns the four stack outputs of the manual", async () => {
+  it("writes config.ts as the manual's settings say: defaults, protect, retainOnDelete and tags", async () => {
     const result = await runDirectly();
 
-    for (const output of ["id:", "location:", "name:", "resourceGroupName:"]) {
-      result.assertFileContent("acme-resource-group/index.ts", output);
-    }
+    result.assertEqualsFileContent("acme-resource-group/config.ts", EXPECTED_CONFIG_TS);
+  });
+
+  it("writes index.ts as the manual says: the resource options, the resource group and the four stack outputs", async () => {
+    const result = await runDirectly();
+
+    result.assertEqualsFileContent("acme-resource-group/index.ts", EXPECTED_INDEX_TS);
+  });
+
+  it("documents the settings' defaults in the generated README", async () => {
+    const result = await runDirectly();
+
+    result.assertFileContent("acme-resource-group/README.md", "| `location` | string | `germanywestcentral` |");
+    result.assertFileContent("acme-resource-group/README.md", "| `name` | string | `<stack>` |");
   });
 });
 
