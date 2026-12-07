@@ -1,7 +1,7 @@
 function optionOrPrompt(prompts) {
   // This method will only show prompts that haven't been supplied as options. This makes the generator more composable.
   const filteredPrompts = [];
-  const props = new Map();
+  const props = {};
 
   prompts.forEach(function prompts(prompt) {
     const option = this.options[prompt.name];

@@ -19,7 +19,7 @@ class PulumiGenerator extends Generator {
       types_nunjucks: "^3",
       typescript: "^5",
     };
-    
+
     this.option("createStackConfig", {
       type: Boolean,
       default: true,
@@ -51,13 +51,11 @@ class PulumiGenerator extends Generator {
       default: false,
       desc: "Whether to use the prefix in the project folder name"
     });
-  };
+  }
 
   _getDefaultProjectName() {
-    return (!this.options.prefix || this.options.prefix == "") ? 
-    `${this.name}`:
-    `${this.options.prefix}-${this.name}` ;
-  };
+    return this.options.prefix ? `${this.options.prefix}-${this.name}` : this.name;
+  }
 
   _getFolderName() {
     const projectName = this.props.projectName;
@@ -70,9 +68,5 @@ class PulumiGenerator extends Generator {
     return this.props.projectName;
   }
 }
-
-// inherits(PulumiGenerator, Generator);
-
-// Object.setPrototypeOf(PulumiGenerator.prototype, Generator);
 
 export default PulumiGenerator;

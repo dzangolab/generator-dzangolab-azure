@@ -46,7 +46,7 @@ describe("optionOrPrompt", () => {
     expect(props.projectName).toBe(true);
   });
 
-  it("keeps other option values as they are", async () => {
+  it("keeps a text option and a false option as they are", async () => {
     const context = { options: { location: "westeurope", projectName: false }, prompt: jest.fn() };
 
     const props = await optionOrPrompt.call(context, prompts);
