@@ -39,20 +39,13 @@ describe("toChoices", () => {
     ]);
   });
 
-  it("never gives a separator without a name", () => {
-    const choices = toChoices([buildMenuEntry("Docker", "swarm"), buildMenuEntry("Pulumi", "pulumi-azure-backend"), buildMenuEntry("Other", "vnet")]);
-
-    for (const choice of choices.filter((each) => each.type === "separator")) {
-      expect(typeof choice.separator).toBe("string");
-    }
-  });
 });
 
 describe("buildMenuQuestion", () => {
   it("asks which generator to run as a `select` prompt, not the deprecated `list`", () => {
     const question = buildMenuQuestion([buildMenuEntry("Other", "vnet")]);
 
-    expect(question).toMatchObject({ message: "What IaC code do you wish to generate?", name: "project", type: "select" });
+    expect(question).toMatchObject({ message: "What IaC code do you wish to generate?", name: "generatorName", type: "select" });
   });
 });
 

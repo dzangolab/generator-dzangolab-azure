@@ -8,10 +8,13 @@ const OTHER_FOLDER_CHOICE = "Other";
 const PULUMI_STACK_NAME_PATTERN = /^[A-Za-z0-9_.-]+$/;
 
 // The project goes in a folder directly inside the current one.
-export const validateFolderName = (folderName) =>
-  folderName.trim() !== "" && !/[/\\]/.test(folderName) && folderName !== "." && folderName !== ".."
-    ? true
-    : "Invalid folder name";
+export const validateFolderName = (folderName) => {
+  const isEmpty = folderName.trim() === "";
+  const hasPathSeparator = /[/\\]/.test(folderName);
+  const isCurrentOrParent = folderName === "." || folderName === "..";
+
+  return isEmpty || hasPathSeparator || isCurrentOrParent ? "Invalid folder name" : true;
+};
 
 export const validateStackName = (stackName) =>
   PULUMI_STACK_NAME_PATTERN.test(stackName) ? true : "Invalid Pulumi stack name";

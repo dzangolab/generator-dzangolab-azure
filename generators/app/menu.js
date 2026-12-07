@@ -26,6 +26,6 @@ export const toChoices = (entries) =>
 export const buildMenuQuestion = (entries) => ({
   choices: toChoices(entries),
   message: "What IaC code do you wish to generate?",
-  name: "project",
+  name: "generatorName",
   type: "select",
 });

@@ -13,12 +13,12 @@ export default class AzureGenerator extends Generator {
       return;
     }
 
-    const { project } = await this.prompt([buildMenuQuestion(MENU_ENTRIES)]);
+    const { generatorName } = await this.prompt([buildMenuQuestion(MENU_ENTRIES)]);
     const commonAnswers = await this.prompt(
-      buildCommonQuestions({ currentFolderName: basename(this.destinationRoot()), generatorName: project }),
+      buildCommonQuestions({ currentFolderName: basename(this.destinationRoot()), generatorName }),
     );
 
-    this.chosenEntry = MENU_ENTRIES.find((entry) => entry.value === project);
+    this.chosenEntry = MENU_ENTRIES.find((entry) => entry.value === generatorName);
     this.commonOptions = toCommonOptions(commonAnswers);
   }
 

@@ -19,6 +19,7 @@ const buildStandInGenerator = (name) =>
 const FirstStandInGenerator = buildStandInGenerator("first-stand-in");
 const SecondStandInGenerator = buildStandInGenerator("second-stand-in");
 
+// Jest ESM mocks apply only to imports made after them, so the real menu builder is imported first.
 const { buildMenuQuestion } = await import("../generators/app/menu.js");
 
 jest.unstable_mockModule("../generators/app/menu.js", () => ({
@@ -33,7 +34,7 @@ const { default: AzureGenerator } = await import("../generators/app/index.js");
 
 const answers = {
   folderName: "acme-resources",
-  project: "second-stand-in",
+  generatorName: "second-stand-in",
   projectName: "acme-resources",
   stackName: "prod",
 };
@@ -48,7 +49,7 @@ describe("yo dzangolab-azure, choosing a generator", () => {
     const result = await run();
 
     expect(result.askedQuestions.map((question) => question.name)).toEqual([
-      "project",
+      "generatorName",
       "projectName",
       "folderName",
       "stackName",
