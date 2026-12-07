@@ -2,7 +2,7 @@
 
 A Yeoman generator (collection of generators) that scaffolds Pulumi TypeScript projects, and an Ansible folder, to provision Azure resources and Docker Swarm clusters.
 
-Built the same way as [generator-dzangolab-iac](https://github.com/dzangolab/generator-dzangolab-iac). Each generated project is a copy of its folder under `dzangolab/infrastructure/swarm/azure`, with the project's answers filled in.
+Built the same way as [generator-dzangolab-iac](https://github.com/dzangolab/generator-dzangolab-iac). What each generator asks and generates is described in the user manual, [docs-dzangolab-iac-generator](https://github.com/dzangolab/docs-dzangolab-iac-generator).
 
 The product and engineering documents (features, specs, design, testing plan, implementation plan) live in [productkb-generator-dzangolab-azure](https://github.com/dzangolab/productkb-generator-dzangolab-azure).
 

@@ -54,6 +54,14 @@ describe("optionOrPrompt", () => {
     expect(props.location).toBe("westeurope");
     expect(props.projectName).toBe(false);
   });
+
+  it("keeps a number option as a number", async () => {
+    const context = { options: { location: 3, projectName: "acme-resource-group" }, prompt: jest.fn() };
+
+    const props = await optionOrPrompt.call(context, prompts);
+
+    expect(props.location).toBe(3);
+  });
 });
 
 describe("PulumiGenerator", () => {
