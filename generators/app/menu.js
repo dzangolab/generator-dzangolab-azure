@@ -1,3 +1,6 @@
+import ResourceGroupGenerator from "../resource-group/index.js";
+import VnetGenerator from "../vnet/index.js";
+
 export const MENU_GROUPS = ["Docker", "Pulumi", "Other"];
 
 // The generators the menu offers, in menu order within their group. Each entry is
@@ -6,8 +9,22 @@ export const MENU_GROUPS = ["Docker", "Pulumi", "Other"];
 // - `value` is the generator's name (as in `yo dzangolab-azure:<value>`), used in the default
 //   project and folder names;
 // - `path` is relative to `generators/app/`, e.g. `../resource-group/index.js`.
-// Empty until the first generator (resource-group) is added.
-export const MENU_ENTRIES = [];
+export const MENU_ENTRIES = [
+  {
+    Generator: ResourceGroupGenerator,
+    group: "Other",
+    name: "resource group",
+    path: "../resource-group/index.js",
+    value: "resource-group",
+  },
+  {
+    Generator: VnetGenerator,
+    group: "Other",
+    name: "vnet",
+    path: "../vnet/index.js",
+    value: "vnet",
+  },
+];
 
 export const toChoices = (entries) =>
   MENU_GROUPS.flatMap((group) => {

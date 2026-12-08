@@ -1,0 +1,8 @@
+config:
+  <%= projectName %>:name: <%= stackName %>
+  <%= projectName %>:protect: "false"
+  <%= projectName %>:resourceGroupStack: <%= resourceGroupProjectName %>
+  <%= projectName %>:retainOnDelete: "false"
+  <%= projectName %>:tags:
+    env: <%= stackName %>
+  <%= projectName %>:vnetAddressPrefix: 10.0.0.0/16

@@ -1,3 +1,18 @@
+// The question properties inquirer calls with the answers given so far.
+const ANSWER_FUNCTION_KEYS = ["choices", "default", "message", "when"];
+
+// Inquirer passes those functions only the answers typed in this prompt, so an answer given as an
+// option, such as the project name passed on by the CLI, would be missing: add the options back.
+const withOptionAnswers = (prompt, optionAnswers) => ({
+  ...prompt,
+  ...Object.fromEntries(
+    ANSWER_FUNCTION_KEYS.filter((key) => typeof prompt[key] === "function").map((key) => [
+      key,
+      (answers) => prompt[key]({ ...optionAnswers, ...answers }),
+    ]),
+  ),
+});
+
 function optionOrPrompt(prompts) {
   // This method will only show prompts that haven't been supplied as options. This makes the generator more composable.
   const filteredPrompts = [];
@@ -8,7 +23,7 @@ function optionOrPrompt(prompts) {
 
     if (option === undefined) {
       // No option supplied, user will be prompted
-      filteredPrompts.push(prompt);
+      filteredPrompts.push(withOptionAnswers(prompt, props));
     } else {      
       // Options supplied, add to props
       props[prompt.name] = normalize(option); 

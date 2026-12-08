@@ -1,0 +1,12 @@
+{
+  "name": "<%= projectName %>",
+  "main": "index.ts",
+  "dependencies": {
+    "@pulumi/azure-native": "<%= versions.pulumi_azure_native %>",
+    "@pulumi/pulumi": "<%= versions.pulumi %>"
+  },
+  "devDependencies": {
+    "@types/node": "<%= versions.types_node %>",
+    "typescript": "<%= versions.typescript %>"
+  }
+}
