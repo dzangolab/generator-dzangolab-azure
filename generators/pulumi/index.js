@@ -1,0 +1,72 @@
+import Generator from "yeoman-generator";
+
+import optionOrPrompt from "./optionOrPrompt.js";
+
+class PulumiGenerator extends Generator {
+  constructor(args, opts) {
+    super(args, opts);
+
+    this._optionOrPrompt = optionOrPrompt;
+
+    this.options.versions = {
+      nunjucks: "^3",
+      pulumi: "^3",
+      pulumi_azure_native: "^3",
+      pulumi_azuread: "^6",
+      pulumi_command: "^1",
+      pulumi_random: "^4",
+      types_node: "^25",
+      types_nunjucks: "^3",
+      typescript: "^5",
+    };
+
+    this.option("createStackConfig", {
+      type: Boolean,
+      default: true,
+      desc: "Whether to generate the stack config"
+    });
+
+    this.option("environment", {
+      type: String,
+      default: "staging",
+      desc: "Environment (i.e. Pulumi stack)"
+    });
+
+    this.option("prefix", {
+      type: String,
+      required: false,
+      default: undefined,
+      desc: "String to prefix the default project name with"
+    });
+
+    this.option("projectName", {
+      type: String,
+      required: false,
+      default: undefined,
+      desc: "Pulumi project name"
+    });
+
+    this.option("usePrefixInFolderName", {
+      type: Boolean,
+      default: false,
+      desc: "Whether to use the prefix in the project folder name"
+    });
+  }
+
+  _getDefaultProjectName() {
+    return this.options.prefix ? `${this.options.prefix}-${this.name}` : this.name;
+  }
+
+  _getFolderName() {
+    const projectName = this.props.projectName;
+    const prefixed = projectName.startsWith(`${this.options.prefix}-`);
+
+    if (!this.options.usePrefixInFolderName && prefixed) {
+      return projectName.substr(this.options.prefix.length + 1);
+    }
+
+    return this.props.projectName;
+  }
+}
+
+export default PulumiGenerator;
