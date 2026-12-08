@@ -1,4 +1,6 @@
-import { basename } from "node:path";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "@jest/globals";
@@ -169,6 +171,25 @@ describe("yo dzangolab-azure:resource-group", () => {
 
     result.assertFileContent("acme-resource-group/notes.md", "kept");
     result.assertFile("acme-resource-group/index.ts");
+  });
+
+  // Yeoman leaves a file as it is, and prints `identical`, when the new content is the same as the
+  // old. That only happens if the same answers give the same content, which is what this checks.
+  it("writes the same content when run again with the same answers", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "resource-group-rerun-"));
+    const contentsByFile = () =>
+      Object.fromEntries(GENERATED_FILES.map((file) => [file, readFileSync(join(folder, "acme-resource-group", file), "utf8")]));
+
+    try {
+      await runDirectly().cd(folder);
+      const firstContents = contentsByFile();
+
+      await runDirectly().cd(folder);
+
+      expect(contentsByFile()).toEqual(firstContents);
+    } finally {
+      rmSync(folder, { force: true, recursive: true });
+    }
   });
 
   it("writes the base generator's versions into package.json", async () => {
