@@ -41,6 +41,29 @@ class PulumiGenerator extends Generator {
       desc: "Pulumi stack to create the config for"
     });
   }
+
+  async _writeProject() {
+    const templateData = { ...this.options, ...this.props };
+
+    await this.fs.copyTplAsync(
+      this.templatePath(this.name),
+      this.destinationPath(this.props.folderName),
+      templateData,
+      {},
+      {
+        globOptions: {
+          dot: true,
+          ignore: ["**/Pulumi.stack.yaml"],
+        },
+      },
+    );
+
+    await this.fs.copyTplAsync(
+      this.templatePath(this.name, "Pulumi.stack.yaml"),
+      this.destinationPath(this.props.folderName, `Pulumi.${this.props.stackName}.yaml`),
+      templateData,
+    );
+  }
 }
 
 export default PulumiGenerator;

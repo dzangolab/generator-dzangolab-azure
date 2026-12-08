@@ -35,25 +35,6 @@ export default class ResourceGroupGenerator extends PulumiGenerator {
   }
 
   async writing() {
-    const templateData = { ...this.options, ...this.props };
-
-    await this.fs.copyTplAsync(
-      this.templatePath(this.name),
-      this.destinationPath(this.props.folderName),
-      templateData,
-      {},
-      {
-        globOptions: {
-          dot: true,
-          ignore: ["**/Pulumi.stack.yaml"],
-        },
-      },
-    );
-
-    await this.fs.copyTplAsync(
-      this.templatePath(this.name, "Pulumi.stack.yaml"),
-      this.destinationPath(this.props.folderName, `Pulumi.${this.props.stackName}.yaml`),
-      templateData,
-    );
+    await this._writeProject();
   }
 }

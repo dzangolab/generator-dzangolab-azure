@@ -1,4 +1,5 @@
 import ResourceGroupGenerator from "../resource-group/index.js";
+import VnetGenerator from "../vnet/index.js";
 
 export const MENU_GROUPS = ["Docker", "Pulumi", "Other"];
 
@@ -15,6 +16,13 @@ export const MENU_ENTRIES = [
     name: "resource group",
     path: "../resource-group/index.js",
     value: "resource-group",
+  },
+  {
+    Generator: VnetGenerator,
+    group: "Other",
+    name: "vnet",
+    path: "../vnet/index.js",
+    value: "vnet",
   },
 ];
 
