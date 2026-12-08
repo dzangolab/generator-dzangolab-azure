@@ -1,13 +1,10 @@
+import { fileURLToPath } from "node:url";
+
 import { describe, expect, it, jest } from "@jest/globals";
+import helpers from "yeoman-test";
 
 import PulumiGenerator from "../generators/pulumi/index.js";
 import optionOrPrompt from "../generators/pulumi/optionOrPrompt.js";
-
-const generatorWith = (name, options, props = {}) => {
-  const generator = Object.create(PulumiGenerator.prototype);
-
-  return Object.assign(generator, { name, options, props });
-};
 
 describe("optionOrPrompt", () => {
   const prompts = [
@@ -65,27 +62,14 @@ describe("optionOrPrompt", () => {
 });
 
 describe("PulumiGenerator", () => {
-  it("prefixes the default project name when a prefix is set", () => {
-    expect(generatorWith("resource-group", { prefix: "acme" })._getDefaultProjectName()).toBe("acme-resource-group");
-    expect(generatorWith("resource-group", {})._getDefaultProjectName()).toBe("resource-group");
-  });
+  it("takes the three common answers as options, and no prefix, environment or stack config switch", async () => {
+    const runContext = helpers.create(PulumiGenerator, { resolved: fileURLToPath(new URL("../generators/pulumi/index.js", import.meta.url)) });
+    await runContext.build();
+    const optionNames = Object.keys(runContext.generator._options);
 
-  it("drops the prefix from the folder name unless asked to keep it", () => {
-    const props = { projectName: "acme-resource-group" };
-
-    expect(generatorWith("resource-group", { prefix: "acme" }, props)._getFolderName()).toBe("resource-group");
-    expect(
-      generatorWith("resource-group", { prefix: "acme", usePrefixInFolderName: true }, props)._getFolderName(),
-    ).toBe("acme-resource-group");
-  });
-
-  it("keeps a project name that only starts with the prefix letters", () => {
-    const props = { projectName: "acmecorp-vnet" };
-
-    expect(generatorWith("vnet", { prefix: "acme" }, props)._getFolderName()).toBe("acmecorp-vnet");
-  });
-
-  it("keeps the folder name when there is no prefix", () => {
-    expect(generatorWith("resource-group", {}, { projectName: "resource-group" })._getFolderName()).toBe("resource-group");
+    expect(optionNames).toEqual(expect.arrayContaining(["folderName", "projectName", "stackName"]));
+    for (const removedOption of ["createStackConfig", "environment", "prefix", "usePrefixInFolderName"]) {
+      expect(optionNames).not.toContain(removedOption);
+    }
   });
 });
