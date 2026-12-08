@@ -34,13 +34,26 @@ describe("optionOrPrompt", () => {
     expect(props.projectName).toBe("acme-resource-group");
   });
 
-  it("turns \"true\" and \"false\" passed as options into booleans", async () => {
+  it("turns \"true\" and \"false\" passed for a yes/no question into booleans", async () => {
+    const yesNoQuestions = [
+      { name: "protect", type: "confirm" },
+      { name: "retainOnDelete", type: "confirm" },
+    ];
+    const context = { options: { protect: "true", retainOnDelete: "FALSE" }, prompt: jest.fn() };
+
+    const props = await optionOrPrompt.call(context, yesNoQuestions);
+
+    expect(props.protect).toBe(true);
+    expect(props.retainOnDelete).toBe(false);
+  });
+
+  it("keeps \"true\" and \"false\" passed for a text question as text", async () => {
     const context = { options: { location: "FALSE", projectName: "true" }, prompt: jest.fn() };
 
     const props = await optionOrPrompt.call(context, prompts);
 
-    expect(props.location).toBe(false);
-    expect(props.projectName).toBe(true);
+    expect(props.location).toBe("FALSE");
+    expect(props.projectName).toBe("true");
   });
 
   it("keeps a text option and a false option as they are", async () => {
