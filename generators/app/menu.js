@@ -7,6 +7,7 @@ import ResourceGroupGenerator from "../resource-group/index.js";
 import SecretsGenerator from "../secrets/index.js";
 import SwarmLeaderGenerator from "../swarm-leader/index.js";
 import VnetGenerator from "../vnet/index.js";
+import WorkersGenerator from "../workers/index.js";
 
 export const MENU_GROUPS = ["Docker", "Pulumi", "Other"];
 
@@ -30,6 +31,13 @@ export const MENU_ENTRIES = [
     name: "managers",
     path: "../managers/index.js",
     value: "managers",
+  },
+  {
+    Generator: WorkersGenerator,
+    group: "Docker",
+    name: "workers",
+    path: "../workers/index.js",
+    value: "workers",
   },
   {
     Generator: ResourceGroupGenerator,

@@ -1,0 +1,28 @@
+#!/bin/bash
+# Use the Azure VM name (from IMDS) to match against Scheduled Events Resources,
+# not the OS hostname which we override via hostnamectl.
+VM_NAME=$(curl -sf "http://169.254.169.254/metadata/instance?api-version=2021-02-01" \
+  -H "Metadata: true" | python3 -c "import sys,json; print(json.load(sys.stdin)['compute']['name'])")
+ENDPOINT="http://169.254.169.254/metadata/scheduledevents?api-version=2020-07-01"
+
+while true; do
+    EVENTS=$(curl -sf -H "Metadata: true" "$ENDPOINT")
+    MATCH=$(echo "$EVENTS" | python3 -c "
+import sys, json
+try:
+    data = json.load(sys.stdin)
+except ValueError:
+    sys.exit(0)
+vm_name = '$VM_NAME'
+for e in data.get('Events', []):
+    if e.get('EventType') in ('Terminate', 'Preempt', 'Delete') and vm_name in e.get('Resources', []):
+        print(e['EventId'])
+        break
+" 2>/dev/null)
+    if [[ -n "$MATCH" ]]; then
+        logger -t swarm-leave "termination event $MATCH detected for $VM_NAME, leaving swarm"
+        docker swarm leave --force 2>&1 | logger -t swarm-leave
+        break
+    fi
+    sleep 10
+done
