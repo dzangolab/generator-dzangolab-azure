@@ -1,0 +1,19 @@
+#!/bin/bash
+KNOWN="/tmp/known_outbound.txt"
+ss -tunp | awk '{print $6}' > $KNOWN
+
+while true; do
+    CURRENT=$(mktemp)
+    ss -tunp | awk '{print $6}' > $CURRENT
+    NEW=$(comm -13 <(sort $KNOWN) <(sort $CURRENT))
+    if [[ ! -z "$NEW" ]]; then
+        logger -t monitor-outbound "[ALERT] New outbound connection detected:"
+        logger -t monitor-outbound "$NEW"
+        {
+            echo "[ALERT] New outbound connection detected on $(hostname):"
+            echo "$NEW"
+        } | mail -s "[ALERT] $(hostname): new outbound connection" {{ alertEmail }}
+    fi
+    mv $CURRENT $KNOWN
+    sleep 20
+done

@@ -1,5 +1,6 @@
 import DisksGenerator from "../disks/index.js";
 import KeyVaultGenerator from "../key-vault/index.js";
+import ManagersGenerator from "../managers/index.js";
 import NfsGenerator from "../nfs/index.js";
 import ResourceGroupGenerator from "../resource-group/index.js";
 import VnetGenerator from "../vnet/index.js";
@@ -13,6 +14,13 @@ export const MENU_GROUPS = ["Docker", "Pulumi", "Other"];
 //   project and folder names;
 // - `path` is relative to `generators/app/`, e.g. `../resource-group/index.js`.
 export const MENU_ENTRIES = [
+  {
+    Generator: ManagersGenerator,
+    group: "Docker",
+    name: "managers",
+    path: "../managers/index.js",
+    value: "managers",
+  },
   {
     Generator: ResourceGroupGenerator,
     group: "Other",

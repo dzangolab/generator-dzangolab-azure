@@ -1,0 +1,239 @@
+Content-Type: multipart/mixed; boundary="//"
+MIME-Version: 1.0
+
+--//
+Content-Type: text/cloud-config; charset="utf-8"
+Mime-Version: 1.0
+Content-Transfer-Encoding: 7bit
+Content-Disposition: attachment; filename="cloud-config.txt"
+
+#cloud-config
+
+package_update: true
+package_upgrade: true
+package_reboot_if_required: true
+
+packages:
+  - ca-certificates
+  - curl
+  - fail2ban
+  - msmtp
+  - msmtp-mta
+  - mailutils
+{% if nfsDisks | length > 0 %}
+  - nfs-common
+{% endif %}
+{% for package in packages %}
+  - {{ package }}
+{% endfor %}
+
+{% if swapSize > 0 %}
+swap:
+  filename: {{ swapFile }}
+  size: {{ swapSize }}M
+{% endif %}
+
+groups:
+{% for group in groups %}
+  - {{ group.name }}
+{% endfor %}
+
+users:
+  - name: azureadmin
+    groups: data
+    shell: /usr/sbin/nologin
+    lock_passwd: true
+{% for user in users %}
+  - name: {{ user.name }}
+    groups: {{ user.groups }}
+    shell: /bin/bash
+    lock_passwd: true
+    ssh_authorized_keys:
+{% for key in user["ssh-keys"] %}
+      - {{ key }}
+{% endfor %}
+{% endfor %}
+
+write_files:
+- path: /etc/ssh/sshd_config.d/10-hardening.conf
+  permissions: '0600'
+  content: |
+{% filter indent(4, true) %}{% include "nunjucks/sshd_config.njk" %}{% endfilter %}
+{% for group in groups %}{% if group.sudo %}
+- path: /etc/sudoers.d/{{ group.name }}
+  permissions: '0440'
+  content: |
+    %{{ group.name }} ALL=(ALL) NOPASSWD:ALL
+{% endif %}{% endfor %}
+- path: /etc/msmtprc
+  permissions: '0600'
+  content: |
+{% filter indent(4, true) %}{% include "nunjucks/msmtprc.njk" %}{% endfilter %}
+- path: /usr/local/bin/monitor-outbound.sh
+  permissions: '0755'
+  content: |
+{% filter indent(4, true) %}{% include "nunjucks/monitor-outbound.sh.njk" %}{% endfilter %}
+- path: /etc/systemd/system/monitor-outbound.service
+  permissions: '0644'
+  content: |
+{% filter indent(4, true) %}{% include "nunjucks/monitor-outbound.service.njk" %}{% endfilter %}
+- path: /usr/local/bin/swarm-leave.sh
+  permissions: '0755'
+  content: |
+{% filter indent(4, true) %}{% include "nunjucks/swarm-leave.sh.njk" %}{% endfilter %}
+- path: /etc/systemd/system/swarm-leave.service
+  permissions: '0644'
+  content: |
+{% filter indent(4, true) %}{% include "nunjucks/swarm-leave.service.njk" %}{% endfilter %}
+- path: /usr/local/bin/swarm-node-prune.sh
+  permissions: '0755'
+  content: |
+{% filter indent(4, true) %}{% include "nunjucks/swarm-node-prune.sh.njk" %}{% endfilter %}
+- content: |
+    [Unit]
+    Description=swarmNodePrune Service
+
+    [Service]
+    Type=oneshot
+    ExecStart=/usr/local/bin/swarm-node-prune.sh
+  path: /etc/systemd/system/swarmNodePrune.service
+- content: |
+    [Unit]
+    Description=swarmNodePrune Timer
+
+    [Timer]
+    OnCalendar=*:0/10
+    Persistent=false
+    AccuracySec=15s
+
+    [Install]
+    WantedBy=timers.target
+  path: /etc/systemd/system/swarmNodePrune.timer
+- path: /var/lib/netbird/default.json
+  permissions: '0600'
+  content: |
+{% filter indent(4, true) %}{% include "nunjucks/netbird.json.njk" %}{% endfilter %}
+- content: |
+    {
+      "log-driver": "json-file",
+      "log-opts": {
+        "max-size": "10m",
+        "max-file": "5"
+      }
+    }
+  path: /etc/docker/daemon.json
+- content: |
+    /var/lib/docker/containers/*/*.log {
+      compress
+      copytruncate
+      create
+      daily
+      dateext
+      dateformat -%Y%m%d
+      delaycompress
+      missingok
+      rotate 7
+    }
+  path: /etc/logrotate.d/docker-container
+- content: |
+    [Unit]
+    Description=dockerPrune Service
+
+    [Service]
+    Type=oneshot
+    ExecStart=/bin/sh -c '/usr/bin/docker container prune -f && /usr/bin/docker image prune -a -f && /usr/bin/docker volume prune -f && /usr/bin/docker builder prune -f'
+  path: /etc/systemd/system/dockerPrune.service
+- content: |
+    [Unit]
+    Description=dockerPrune Timer
+
+    [Timer]
+    OnCalendar=*-*-* 00:13:25
+    Persistent=false
+    AccuracySec=15s
+
+    [Install]
+    WantedBy=timers.target
+  path: /etc/systemd/system/dockerPrune.timer
+
+runcmd:
+  - systemctl restart ssh
+  - |
+    _inst=$(curl -sf "http://169.254.169.254/metadata/instance?api-version=2021-02-01" -H "Metadata: true" | python3 -c "import sys,json; print(json.load(sys.stdin)['compute']['name'])")
+    _idx=$(echo "$_inst" | awk -F'_' '{print $NF}')
+    hostnamectl set-hostname "{{ hostnamePrefix }}-manager-$(printf '%03d' $((_idx + 1)))"
+  - mkdir -p /var/lib/netbird
+  - curl -fsSL https://pkgs.netbird.io/install.sh | sh
+  - netbird up --setup-key {{ netbirdSetupKey }} --allow-server-ssh{% if netbird.custom %} --management-url {{ netbird.managementScheme }}://{{ netbird.managementHost }}{% endif %}
+  - systemctl daemon-reload
+  - systemctl enable --now monitor-outbound.service
+  - systemctl enable --now dockerPrune.timer
+  - systemctl enable --now swarmNodePrune.timer
+  - systemctl stop unattended-upgrades || true
+  # Unused on these VMs; NFS mounts are NFSv4.1, which needs no rpcbind.
+  - systemctl disable --now ModemManager.service rpcbind.socket rpcbind.service udisks2.service || true
+  - systemctl mask ModemManager.service rpcbind.socket rpcbind.service udisks2.service || true
+  - curl -fsSL https://get.docker.com | sh
+{% for user in users %}
+  - usermod -a -G docker,data {{ user.name }}
+{% endfor %}
+  - |
+    IMDS_ENDPOINT="http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=https%3A%2F%2Fvault.azure.net"
+    IMDS_TOKEN=$(curl -sf "$IMDS_ENDPOINT" -H "Metadata: true" | python3 -c "import sys,json; print(json.load(sys.stdin)['access_token'])")
+    MANAGER_TOKEN=$(curl -sf "https://{{ keyVaultName }}.vault.azure.net/secrets/swarm-manager-token?api-version=7.4" \
+      -H "Authorization: Bearer ${IMDS_TOKEN}" | python3 -c "import sys,json; print(json.load(sys.stdin)['value'])")
+    docker swarm join --token "${MANAGER_TOKEN}" {{ swarmLeaderIp }}:2377 \
+      || docker swarm join --token "${MANAGER_TOKEN}" {{ internalLbPrivateIp }}:2377
+  - systemctl enable --now swarm-leave.service
+
+--//
+Content-Type: text/x-shellscript; charset="utf-8"
+Mime-Version: 1.0
+Content-Transfer-Encoding: 7bit
+Content-Disposition: attachment; filename="disk-setup.sh"
+
+#!/bin/bash
+{% for disk in disks %}
+# Try SCSI LUN path (v4/v5 VMs); fall back to NVMe namespace (v6+ VMs).
+# Azure NVMe without local temp disk: OS=nvme0n1, data disks=nvme0n{lun+2}.
+device=""
+timeout=120
+while [ -z "$device" ] && [ "$timeout" -gt 0 ]; do
+  if [ -e /dev/disk/by-lun/{{ disk.lun }} ]; then
+    # SCSI (v4/v5 VMs): stable LUN path
+    device=/dev/disk/by-lun/{{ disk.lun }}
+  else
+    # NVMe (v6+ VMs): by-path slot number is stable; slot 1 = OS disk,
+    # slots 2+ = data disks in LUN order. Device names (nvme0nN) are not.
+    path=$(ls /dev/disk/by-path/*-nvme-{{ disk.lun + 2 }} 2>/dev/null | head -1)
+    [ -n "$path" ] && device=$(readlink -f "$path")
+  fi
+  sleep 1
+  timeout=$((timeout-1))
+done
+if [ -z "$device" ]; then
+  echo "ERROR: disk for LUN {{ disk.lun }} not found after 120s" >&2
+  exit 1
+fi
+
+if ! blkid "$device" &>/dev/null; then
+  mkfs.{{ disk.type }} -F "$device"
+fi
+
+mkdir -p {{ disk.mountPath }}
+UUID=$(blkid -s UUID -o value "$device")
+grep -q "$UUID" /etc/fstab || echo "UUID=$UUID {{ disk.mountPath }} {{ disk.type }} defaults,nofail 0 2" >> /etc/fstab
+mount -a
+chown azureadmin:data {{ disk.mountPath }}
+chmod 2775 {{ disk.mountPath }}
+{% endfor %}
+{% for disk in nfsDisks %}
+# NFS mount: {{ disk.source }}
+mkdir -p {{ disk.mountPath }}
+grep -qF "{{ disk.source }}" /etc/fstab || echo "{{ disk.source }} {{ disk.mountPath }} nfs vers=4,minorversion=1,sec=sys,_netdev 0 0" >> /etc/fstab
+mount -a
+chown azureadmin:data {{ disk.mountPath }}
+chmod 2775 {{ disk.mountPath }}
+{% endfor %}
+
+--//--
