@@ -2,6 +2,7 @@ import DisksGenerator from "../disks/index.js";
 import KeyVaultGenerator from "../key-vault/index.js";
 import NfsGenerator from "../nfs/index.js";
 import ResourceGroupGenerator from "../resource-group/index.js";
+import SecretsGenerator from "../secrets/index.js";
 import VnetGenerator from "../vnet/index.js";
 
 export const MENU_GROUPS = ["Docker", "Pulumi", "Other"];
@@ -47,6 +48,13 @@ export const MENU_ENTRIES = [
     name: "key vault",
     path: "../key-vault/index.js",
     value: "key-vault",
+  },
+  {
+    Generator: SecretsGenerator,
+    group: "Other",
+    name: "secrets",
+    path: "../secrets/index.js",
+    value: "secrets",
   },
 ];
 
