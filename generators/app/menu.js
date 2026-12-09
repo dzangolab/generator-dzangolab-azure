@@ -3,6 +3,7 @@ import KeyVaultGenerator from "../key-vault/index.js";
 import LoadBalancerGenerator from "../load-balancer/index.js";
 import NfsGenerator from "../nfs/index.js";
 import ResourceGroupGenerator from "../resource-group/index.js";
+import SecretsGenerator from "../secrets/index.js";
 import VnetGenerator from "../vnet/index.js";
 
 export const MENU_GROUPS = ["Docker", "Pulumi", "Other"];
@@ -55,6 +56,13 @@ export const MENU_ENTRIES = [
     name: "load balancer",
     path: "../load-balancer/index.js",
     value: "load-balancer",
+  },
+  {
+    Generator: SecretsGenerator,
+    group: "Other",
+    name: "secrets",
+    path: "../secrets/index.js",
+    value: "secrets",
   },
 ];
 
