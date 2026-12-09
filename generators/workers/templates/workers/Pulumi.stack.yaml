@@ -1,0 +1,10 @@
+config:
+  <%= projectName %>:defaultCount: <%= defaultCount %>
+  <%= projectName %>:maxCount: <%= maxCount %>
+  <%= projectName %>:minCount: <%= minCount %>
+  <%= projectName %>:name: <%= stackName %>
+  <%= projectName %>:protect: "false"
+  <%= projectName %>:resourceGroupStack: <%= resourceGroupProjectName %>
+  <%= projectName %>:retainOnDelete: "false"
+  <%= projectName %>:tags:
+    env: <%= stackName %>
