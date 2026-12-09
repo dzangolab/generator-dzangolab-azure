@@ -1,4 +1,5 @@
 import DisksGenerator from "../disks/index.js";
+import NfsGenerator from "../nfs/index.js";
 import ResourceGroupGenerator from "../resource-group/index.js";
 import VnetGenerator from "../vnet/index.js";
 
@@ -31,6 +32,13 @@ export const MENU_ENTRIES = [
     name: "disks",
     path: "../disks/index.js",
     value: "disks",
+  },
+  {
+    Generator: NfsGenerator,
+    group: "Other",
+    name: "nfs",
+    path: "../nfs/index.js",
+    value: "nfs",
   },
 ];
 
