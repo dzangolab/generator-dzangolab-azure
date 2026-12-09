@@ -1,0 +1,43 @@
+#!/bin/bash
+# Use the Azure VM name (from IMDS) to match against Scheduled Events Resources,
+# not the OS hostname which we override via hostnamectl.
+VM_NAME=$(curl -sf "http://169.254.169.254/metadata/instance?api-version=2021-02-01" \
+  -H "Metadata: true" | python3 -c "import sys,json; print(json.load(sys.stdin)['compute']['name'])")
+ENDPOINT="http://169.254.169.254/metadata/scheduledevents?api-version=2020-07-01"
+
+while true; do
+    EVENTS=$(curl -sf -H "Metadata: true" "$ENDPOINT")
+    MATCH=$(echo "$EVENTS" | python3 -c "
+import sys, json
+try:
+    data = json.load(sys.stdin)
+except ValueError:
+    sys.exit(0)
+vm_name = '$VM_NAME'
+for e in data.get('Events', []):
+    if e.get('EventType') in ('Terminate', 'Preempt', 'Delete') and vm_name in e.get('Resources', []):
+        print(e['EventId'])
+        break
+" 2>/dev/null)
+    if [[ -n "$MATCH" ]]; then
+        logger -t swarm-leave "termination event $MATCH detected for $VM_NAME, demoting and leaving swarm"
+        NODE_ID=$(docker info --format '{% raw %}{{.Swarm.NodeID}}{% endraw %}' 2>/dev/null)
+        if [[ -n "$NODE_ID" ]]; then
+            # Demote self to worker so the raft commits the membership change
+            # before this node disappears. Retry to handle transient leader elections.
+            for attempt in $(seq 1 12); do
+                docker node update --role worker "$NODE_ID" 2>&1 | logger -t swarm-leave && break
+                sleep 5
+            done
+            # Wait for demotion to be reflected locally
+            for i in $(seq 1 18); do
+                role=$(docker node inspect "$NODE_ID" --format '{% raw %}{{.Spec.Role}}{% endraw %}' 2>/dev/null)
+                [ "$role" = "worker" ] && break
+                sleep 5
+            done
+        fi
+        docker swarm leave 2>&1 | logger -t swarm-leave
+        break
+    fi
+    sleep 10
+done
