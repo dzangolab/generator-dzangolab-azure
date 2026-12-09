@@ -1,4 +1,5 @@
 import DisksGenerator from "../disks/index.js";
+import KeyVaultGenerator from "../key-vault/index.js";
 import NfsGenerator from "../nfs/index.js";
 import ResourceGroupGenerator from "../resource-group/index.js";
 import VnetGenerator from "../vnet/index.js";
@@ -39,6 +40,13 @@ export const MENU_ENTRIES = [
     name: "nfs",
     path: "../nfs/index.js",
     value: "nfs",
+  },
+  {
+    Generator: KeyVaultGenerator,
+    group: "Other",
+    name: "key vault",
+    path: "../key-vault/index.js",
+    value: "key-vault",
   },
 ];
 
