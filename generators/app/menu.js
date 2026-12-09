@@ -1,5 +1,6 @@
 import DisksGenerator from "../disks/index.js";
 import KeyVaultGenerator from "../key-vault/index.js";
+import LoadBalancerGenerator from "../load-balancer/index.js";
 import NfsGenerator from "../nfs/index.js";
 import ResourceGroupGenerator from "../resource-group/index.js";
 import SwarmLeaderGenerator from "../swarm-leader/index.js";
@@ -55,6 +56,13 @@ export const MENU_ENTRIES = [
     name: "key vault",
     path: "../key-vault/index.js",
     value: "key-vault",
+  },
+  {
+    Generator: LoadBalancerGenerator,
+    group: "Other",
+    name: "load balancer",
+    path: "../load-balancer/index.js",
+    value: "load-balancer",
   },
 ];
 
