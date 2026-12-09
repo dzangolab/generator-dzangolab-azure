@@ -1,0 +1,7 @@
+#!/bin/bash
+# Removes any swarm node entries left in "Down" status (e.g. instances that
+# terminated without running the graceful swarm-leave hook in time). Safe to
+# run on every manager; only has an effect when this node is the Raft leader.
+docker node ls --format '{% raw %}{{.ID}} {{.Status}}{% endraw %}' 2>/dev/null \
+  | awk '$2=="Down"{print $1}' \
+  | xargs -r docker node rm
