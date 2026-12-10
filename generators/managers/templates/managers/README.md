@@ -14,7 +14,7 @@ The cloud-init template of the virtual machines is `nunjucks/cloud-init.ubuntu.n
 * The stack of the key vault project, given by `keyVaultStack`.
 * A running swarm. If the original leader is the only node of the swarm, it must be running. See [Joining the swarm](#joining-the-swarm).
 * The join token of the managers, in the key vault, as the secret `swarm-manager-token`. The original leader writes it at first boot.
-* The stack of the load balancer project, given by `loadBalancerStack`, with its internal load balancer: `enableInternalLb` set to `true`. Without it, the outputs this project reads don't exist, and the project fails. After you enable it, run `pulumi up` on the load balancer. If the original leader exists, run `pulumi up` on the swarm leader project, so that the original leader joins the internal load balancer. Then run this project.
+* The stack of the load balancer project, given by `loadBalancerStack`, with its internal load balancer: `enableInternalLb` set to `true`. Without it, the outputs this project reads don't exist, and the project fails. After you enable it, run `pulumi up` on the load balancer. If the original leader exists, run `pulumi up` on the swarm leader project. The original leader then joins the internal load balancer. Then run this project.
 * The stacks named in `disks`, if any, such as the stack of the NFS project.
 * A public SSH key for each user in `users`, in the `ssh-keys` folder next to this project's folder. See [Users and groups](#users-and-groups).
 * A [NetBird](https://netbird.io/) setup key, and an SMTP relay to send the virtual machines' email.
@@ -211,7 +211,11 @@ At first boot, cloud-init sets up each virtual machine:
 
 ## Joining the swarm
 
-Each virtual machine gets an access token for its managed identity, reads the secret `swarm-manager-token` from the key vault with it, and joins the swarm with that token, through the internal load balancer's private IP address, on port 2377. The internal load balancer sends the request to a running manager.
+Each virtual machine joins the swarm in these steps:
+
+1. It gets an access token for its managed identity.
+2. It uses the access token to read the secret `swarm-manager-token` from the key vault.
+3. It joins the swarm with the join token, through the private IP address of the internal load balancer, on port 2377. The internal load balancer sends the request to a running manager.
 
 The managers don't depend on the original leader, or on the stack of the swarm leader project. After the first managers join the swarm, you can destroy the original leader. The swarm then elects one of the managers as its leader.
 

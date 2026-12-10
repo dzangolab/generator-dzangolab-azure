@@ -163,7 +163,7 @@ The cloud-init template in the `nunjucks` folder, rendered with the stack settin
 At its first boot, each virtual machine:
 
 1. Gets an access token for the key vault from its managed identity.
-2. Reads the secret `swarm-worker-token` from the key vault, where the swarm leader wrote it.
+2. Reads the secret `swarm-worker-token` from the key vault, where the original leader wrote it.
 3. Joins the swarm as a worker, through the internal load balancer's private IP address, on port 2377. The internal load balancer sends the request to a running manager.
 
 The workers don't depend on the original leader, or on the stack of the swarm leader project.
