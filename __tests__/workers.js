@@ -97,7 +97,6 @@ const SETTINGS = [
   "sshPort",
   "swapFile",
   "swapSize",
-  "swarmLeaderStack",
   "tags",
   "users",
   "vmScaleSetName",
@@ -383,13 +382,14 @@ describe("yo dzangolab-azure:workers", () => {
     for (const call of [
       '"vnetStack",\n    ["location", "privateNetworkSecurityGroupId", "privateSubnetIds", "sshPort"],\n    `${prefix}-vnet`,',
       'getOutputs("keyVaultStack", ["id", "vaultName"], `${prefix}-key-vault`)',
-      'getOutputs("swarmLeaderStack", ["privateIp"], `${prefix}-swarm-leader`)',
       '"loadBalancerStack",\n      ["backendAddressPoolId", "internalLbBackendAddressPoolId", "internalLbPrivateIp"],\n      `${prefix}-load-balancer`,',
       'readOutputs(disk.stack!, ["mountPath"])',
       'readOutputs<{ id: string; name: string }[]>(disk.stack!, ["disks"])',
     ]) {
       result.assertFileContent("acme-workers/config.ts", call);
     }
+    result.assertNoFileContent("acme-workers/config.ts", "swarmLeader");
+    result.assertNoFileContent("acme-workers/nunjucks/cloud-init.ubuntu.njx", "swarmLeader");
   });
 
   it("fails, naming enableInternalLb, when the load balancer has no internal load balancer", async () => {
@@ -430,17 +430,15 @@ describe("yo dzangolab-azure:workers", () => {
     );
   });
 
-  it("joins the swarm with the worker token from the key vault, through the leader, then the internal load balancer", async () => {
+  it("joins the swarm with the worker token from the key vault, through the internal load balancer", async () => {
     const result = await runDirectly();
 
     result.assertFileContent("acme-workers/nunjucks/cloud-init.ubuntu.njx", "/secrets/swarm-worker-token?");
     result.assertFileContent(
       "acme-workers/nunjucks/cloud-init.ubuntu.njx",
-      [
-        '    docker swarm join --token "${WORKER_TOKEN}" {{ swarmLeaderIp }}:2377 \\',
-        '      || docker swarm join --token "${WORKER_TOKEN}" {{ internalLbPrivateIp }}:2377',
-      ].join("\n"),
+      '    docker swarm join --token "${WORKER_TOKEN}" {{ internalLbPrivateIp }}:2377\n',
     );
+    result.assertNoFileContent("acme-workers/nunjucks/cloud-init.ubuntu.njx", "|| docker swarm join");
   });
 
   it("leaves the swarm when Azure is about to delete the virtual machine", async () => {
@@ -548,6 +546,7 @@ describe("yo dzangolab-azure:workers", () => {
     result.assertFileContent("acme-workers/README.md", "| `swapSize` | number | `0` | Size of the swap file, in bytes.");
     result.assertFileContent("acme-workers/README.md", "| `vnetStack` | string | `<organization>/<prefix>-vnet/<stack>` |");
     result.assertFileContent("acme-workers/README.md", `refers to the project \`${basename(result.cwd)}-resource-group\``);
+    result.assertNoFileContent("acme-workers/README.md", "swarmLeaderStack");
   });
 });
 

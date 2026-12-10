@@ -77,7 +77,6 @@ const SETTINGS = [
   "sshPort",
   "swapFile",
   "swapSize",
-  "swarmLeaderStack",
   "tags",
   "users",
   "vmScaleSetName",
@@ -338,18 +337,20 @@ describe("yo dzangolab-azure:managers", () => {
     for (const call of [
       '"vnetStack",\n    ["location", "privateNetworkSecurityGroupId", "privateSubnetIds", "sshPort"],\n    `${prefix}-vnet`,',
       'getOutputs("keyVaultStack", ["id", "vaultName"], `${prefix}-key-vault`)',
-      'getOutputs("swarmLeaderStack", ["privateIp"], `${prefix}-swarm-leader`)',
       '"loadBalancerStack",\n      ["backendAddressPoolId", "internalLbBackendAddressPoolId", "internalLbPrivateIp"],\n      `${prefix}-load-balancer`,',
       'readOutputs(disk.stack!, ["mountPath"])',
     ]) {
       result.assertFileContent("acme-managers/config.ts", call);
     }
+    result.assertNoFileContent("acme-managers/config.ts", "swarmLeader");
+    result.assertNoFileContent("acme-managers/nunjucks/cloud-init.ubuntu.njx", "swarmLeader");
   });
 
   it("fails, naming enableInternalLb, when the load balancer has no internal load balancer", async () => {
     const result = await runDirectly();
 
     result.assertFileContent("acme-managers/config.ts", "set enableInternalLb to true");
+    result.assertFileContent("acme-managers/config.ts", "then on the swarm leader if the original leader exists");
   });
 
   it("refuses a stack reference that is not [<organization>/]<project>[/<stack>]", async () => {
@@ -384,17 +385,15 @@ describe("yo dzangolab-azure:managers", () => {
     );
   });
 
-  it("joins the swarm with the manager token from the key vault, through the leader, then the internal load balancer", async () => {
+  it("joins the swarm with the manager token from the key vault, through the internal load balancer", async () => {
     const result = await runDirectly();
 
     result.assertFileContent("acme-managers/nunjucks/cloud-init.ubuntu.njx", "/secrets/swarm-manager-token?");
     result.assertFileContent(
       "acme-managers/nunjucks/cloud-init.ubuntu.njx",
-      [
-        '    docker swarm join --token "${MANAGER_TOKEN}" {{ swarmLeaderIp }}:2377 \\',
-        '      || docker swarm join --token "${MANAGER_TOKEN}" {{ internalLbPrivateIp }}:2377',
-      ].join("\n"),
+      '    docker swarm join --token "${MANAGER_TOKEN}" {{ internalLbPrivateIp }}:2377\n',
     );
+    result.assertNoFileContent("acme-managers/nunjucks/cloud-init.ubuntu.njx", "|| docker swarm join");
   });
 
   it("demotes a manager and leaves the swarm on termination, and prunes Down nodes every 10 minutes", async () => {
@@ -456,7 +455,7 @@ describe("yo dzangolab-azure:managers", () => {
     const result = await runDirectly();
 
     result.assertFileContent("acme-managers/index.ts", "new RoleAssignment(`${config.name}-managers-kv-role`, {");
-    result.assertFileContent("acme-managers/index.ts", "roleDefinitions/b86a8fe4-44ce-4948-aee5-eccb2c155cd7");
+    result.assertFileContent("acme-managers/index.ts", "roleDefinitions/4633458b-17de-408a-b874-0445c86b69e6");
     result.assertFileContent("acme-managers/index.ts", "scope: config.keyVaultId,");
   });
 
@@ -494,6 +493,7 @@ describe("yo dzangolab-azure:managers", () => {
     result.assertFileContent("acme-managers/README.md", "| `vnetStack` | string | `<organization>/<prefix>-vnet/<stack>` |");
     result.assertFileContent("acme-managers/README.md", "acme-manager-001");
     result.assertFileContent("acme-managers/README.md", `refers to the project \`${basename(result.cwd)}-resource-group\``);
+    result.assertNoFileContent("acme-managers/README.md", "swarmLeaderStack");
   });
 });
 

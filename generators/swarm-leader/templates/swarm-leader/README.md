@@ -1,6 +1,10 @@
 # <%= projectName %>
 
-Provisions the leader of a Docker swarm on Azure: one Ubuntu virtual machine for each stack, in the first private subnet of the vnet, behind the load balancer. At first boot, the virtual machine installs Docker, initializes the swarm, and writes the swarm's join tokens to the key vault, where the managers and workers read them.
+Provisions the original leader of a Docker swarm on Azure: one Ubuntu virtual machine for each stack, in the first private subnet of the vnet, behind the load balancer. At first boot, the virtual machine installs Docker, initializes the swarm, and writes the swarm's join tokens to the key vault, where the managers and workers read them.
+
+The original leader initializes the swarm, and is its first leader. It is necessary only to start the swarm. No other project depends on it, or on the stack of this project.
+
+After you provision the managers, destroy the original leader. The swarm then elects one of the managers as its leader.
 
 The `nunjucks` folder holds the [Nunjucks](https://mozilla.github.io/nunjucks/) templates of the virtual machine's cloud-init data: `cloud-init.ubuntu.njx`, and the files it includes, such as the SSH server's configuration.
 
@@ -213,7 +217,7 @@ At first boot, cloud-init:
 | `vmId` | Azure resource ID of the virtual machine. |
 | `vmName` | Name of the virtual machine in Azure: the `vmName` setting, or the name the project gave it. |
 
-The managers and workers read `privateIp`, the address they join the swarm at, through their `swarmLeaderStack` setting. Its default is the project `<prefix>-swarm-leader`, in the same organization, with the same stack name: they find this project's stack if their names start with the same prefix as this project's.
+No other project reads these outputs. The managers and workers join the swarm through the internal load balancer, not through the original leader.
 
 ## Permissions
 
@@ -225,4 +229,4 @@ The managers and workers read `privateIp`, the address they join the swarm at, t
 
 ## Known issues
 
-* The join tokens are written once, without retrying. If the virtual machine's role on the key vault has not taken effect yet when cloud-init reaches that step, the tokens are not written. Write them by hand, with `docker swarm join-token -q manager` and `docker swarm join-token -q worker` on the leader.
+* The join tokens are written once, without retrying. If the virtual machine's role on the key vault has not taken effect yet when cloud-init reaches that step, the tokens are not written. Write them by hand, with `docker swarm join-token -q manager` and `docker swarm join-token -q worker` on a manager of the swarm. If the original leader is the only node, use the original leader.

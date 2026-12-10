@@ -483,6 +483,7 @@ describe("yo dzangolab-azure:swarm-leader", () => {
       result.assertFileContent("acme-swarm-leader/README.md", "| `swapSize` | number | `0` | Size of the swap file, in bytes.");
       result.assertFileContent("acme-swarm-leader/README.md", "| `name` | string | `<stack>` |");
       result.assertFileContent("acme-swarm-leader/README.md", "| `vnetStack` | string | `<organization>/<prefix>-vnet/<stack>` |");
+      result.assertNoFileContent("acme-swarm-leader/README.md", "swarmLeaderStack");
     });
 
     it("tells the dev which required settings to add, and which projects the stack config refers to", async () => {

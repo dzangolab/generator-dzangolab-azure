@@ -14,7 +14,8 @@ The project creates none of these: they must exist before it runs.
 * The resource group. Set `resourceGroupName` to its name, or `resourceGroupStack` to the stack of the resource group project that provisions it. Without either, the project fails.
 * The stack of the vnet project, given by `vnetStack`. The scale set goes in its first private subnet, with its private network security group, in its region.
 * The stack of the key vault project, given by `keyVaultStack`.
-* The stack of the swarm leader project, given by `swarmLeaderStack`. The leader must have booted: at its first boot, it writes the worker join token in the key vault, as the secret `swarm-worker-token`.
+* A running swarm. If the original leader is the only node of the swarm, it must be running. See [Joining the swarm](#joining-the-swarm).
+* The join token of the workers, in the key vault, as the secret `swarm-worker-token`. The original leader writes it at first boot.
 * The stack of the load balancer project, given by `loadBalancerStack`, with its internal load balancer enabled (`enableInternalLb: "true"`). Without the internal load balancer, the outputs this project reads don't exist, and the project fails.
 * The stacks named in `disks`, if any: NFS or Disks projects.
 * A public SSH key file for each user in `users`, in the `ssh-keys` folder next to this project's folder. See [Users and SSH access](#users-and-ssh-access).
@@ -94,7 +95,6 @@ pulumi config set --path 'users[0].name' <user name>
 | `sshPort` | number | The `sshPort` output of the vnet's stack | Port of the SSH server on the virtual machines. |
 | `swapFile` | string | `/swapfile` | Path of the swap file. |
 | `swapSize` | number | `0` | Size of the swap file, in bytes. `0` adds no swap. |
-| `swarmLeaderStack` | string | `<organization>/<prefix>-swarm-leader/<stack>` | Reference to the swarm leader's stack, with the default output `privateIp`. |
 | `tags` | map | None | Azure tags put on the scale set and its autoscale setting. |
 | `users` | list | None | Users to create on each virtual machine, each with `name` and, optionally, `groups`. Required. See [Users and SSH access](#users-and-ssh-access). |
 | `vmScaleSetName` | string | `name`, plus a random suffix | Name of the scale set in Azure. Set it to choose the name exactly. |
@@ -163,8 +163,10 @@ The cloud-init template in the `nunjucks` folder, rendered with the stack settin
 At its first boot, each virtual machine:
 
 1. Gets an access token for the key vault from its managed identity.
-2. Reads the secret `swarm-worker-token` from the key vault, where the swarm leader wrote it.
-3. Joins the swarm as a worker, through the leader's private IP address, on port 2377. If that fails, it joins through the internal load balancer's private IP address, which reaches any healthy manager.
+2. Reads the secret `swarm-worker-token` from the key vault, where the original leader wrote it.
+3. Joins the swarm as a worker, through the internal load balancer's private IP address, on port 2377. The internal load balancer sends the request to a running manager.
+
+The workers don't depend on the original leader, or on the stack of the swarm leader project.
 
 A service on each virtual machine then watches Azure's scheduled events. When Azure is about to delete or evict the virtual machine, for example when the scale set shrinks, the service makes it leave the swarm.
 
