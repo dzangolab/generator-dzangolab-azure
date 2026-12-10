@@ -1,6 +1,14 @@
+import DisksGenerator from "../disks/index.js";
+import KeyVaultGenerator from "../key-vault/index.js";
+import LoadBalancerGenerator from "../load-balancer/index.js";
+import ManagersGenerator from "../managers/index.js";
+import NfsGenerator from "../nfs/index.js";
 import ResourceGroupGenerator from "../resource-group/index.js";
+import SecretsGenerator from "../secrets/index.js";
 import StaticIpGenerator from "../static-ip/index.js";
+import SwarmLeaderGenerator from "../swarm-leader/index.js";
 import VnetGenerator from "../vnet/index.js";
+import WorkersGenerator from "../workers/index.js";
 
 export const MENU_GROUPS = ["Docker", "Pulumi", "Other"];
 
@@ -11,6 +19,27 @@ export const MENU_GROUPS = ["Docker", "Pulumi", "Other"];
 //   project and folder names;
 // - `path` is relative to `generators/app/`, e.g. `../resource-group/index.js`.
 export const MENU_ENTRIES = [
+  {
+    Generator: SwarmLeaderGenerator,
+    group: "Docker",
+    name: "swarm-leader",
+    path: "../swarm-leader/index.js",
+    value: "swarm-leader",
+  },
+  {
+    Generator: ManagersGenerator,
+    group: "Docker",
+    name: "managers",
+    path: "../managers/index.js",
+    value: "managers",
+  },
+  {
+    Generator: WorkersGenerator,
+    group: "Docker",
+    name: "workers",
+    path: "../workers/index.js",
+    value: "workers",
+  },
   {
     Generator: ResourceGroupGenerator,
     group: "Other",
@@ -31,6 +60,41 @@ export const MENU_ENTRIES = [
     name: "vnet",
     path: "../vnet/index.js",
     value: "vnet",
+  },
+  {
+    Generator: DisksGenerator,
+    group: "Other",
+    name: "disks",
+    path: "../disks/index.js",
+    value: "disks",
+  },
+  {
+    Generator: NfsGenerator,
+    group: "Other",
+    name: "nfs",
+    path: "../nfs/index.js",
+    value: "nfs",
+  },
+  {
+    Generator: KeyVaultGenerator,
+    group: "Other",
+    name: "key vault",
+    path: "../key-vault/index.js",
+    value: "key-vault",
+  },
+  {
+    Generator: LoadBalancerGenerator,
+    group: "Other",
+    name: "load balancer",
+    path: "../load-balancer/index.js",
+    value: "load-balancer",
+  },
+  {
+    Generator: SecretsGenerator,
+    group: "Other",
+    name: "secrets",
+    path: "../secrets/index.js",
+    value: "secrets",
   },
 ];
 

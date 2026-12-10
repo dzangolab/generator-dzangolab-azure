@@ -26,7 +26,7 @@ function optionOrPrompt(prompts) {
       filteredPrompts.push(withOptionAnswers(prompt, props));
     } else {      
       // Options supplied, add to props
-      props[prompt.name] = normalize(option); 
+      props[prompt.name] = normalize(option, prompt.type); 
     }
   }, this);
 
@@ -42,7 +42,7 @@ function optionOrPrompt(prompts) {
   return Promise.resolve(props);
 };
 
-function normalize(option){
+function normalize(option, questionType){
     // TODO: 
     // accept other types
     
@@ -50,7 +50,8 @@ function normalize(option){
       return option;
     }
 
-    if (typeof option === 'string'){
+    // Only a yes/no question turns "true" or "false" into a boolean: a project may be named "true".
+    if (typeof option === 'string' && questionType === 'confirm'){
       let lc = option.toLowerCase();
 
       // it's a boolean in string format
