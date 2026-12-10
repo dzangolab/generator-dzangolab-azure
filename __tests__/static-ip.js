@@ -205,8 +205,8 @@ describe("yo dzangolab-azure:static-ip", () => {
 
     result.assertFileContent("acme-static-ip/README.md", "| `name` | string | `<stack>` |");
     result.assertFileContent("acme-static-ip/README.md", "| `vnetStack` | string | `<organization>/<prefix>-vnet/<stack>` |");
-    result.assertFileContent("acme-static-ip/README.md", "Changing `name` or `publicIpAddressName` replaces the address, and so changes it.");
-    result.assertFileContent("acme-static-ip/README.md", "Membership of an Entra group with the role Contributor or Network Contributor on the resource group.");
+    result.assertFileContent("acme-static-ip/README.md", "If you change `name` or `publicIpAddressName`, Pulumi replaces the resource, and the address changes.");
+    result.assertFileContent("acme-static-ip/README.md", "Membership of an Entra group with one of these roles on the resource group: Contributor, or Network Contributor. The group must exist before you run `pulumi up`.");
     result.assertFileContent("acme-static-ip/README.md", `refers to the project \`${basename(result.cwd)}-resource-group\``);
     result.assertFileContent("acme-static-ip/README.md", "`vnetStack` is not in the file: add it if your vnet project is not named `<prefix>-vnet`");
     result.assertFileContent(

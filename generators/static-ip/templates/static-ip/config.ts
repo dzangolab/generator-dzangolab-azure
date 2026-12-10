@@ -11,6 +11,7 @@ export const getConfig = async () => {
     throw new Error("Set resourceGroupName, or resourceGroupStack to the stack of the resource group project");
   }
 
+  // The project's prefix: the part of its name before the first hyphen, as `acme` in `acme-static-ip`.
   const prefix = getProject().split("-")[0];
 
   return {
