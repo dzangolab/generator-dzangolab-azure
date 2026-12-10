@@ -5,6 +5,7 @@ import ManagersGenerator from "../managers/index.js";
 import NfsGenerator from "../nfs/index.js";
 import ResourceGroupGenerator from "../resource-group/index.js";
 import SecretsGenerator from "../secrets/index.js";
+import StaticIpGenerator from "../static-ip/index.js";
 import SwarmLeaderGenerator from "../swarm-leader/index.js";
 import VnetGenerator from "../vnet/index.js";
 import WorkersGenerator from "../workers/index.js";
@@ -45,6 +46,13 @@ export const MENU_ENTRIES = [
     name: "resource group",
     path: "../resource-group/index.js",
     value: "resource-group",
+  },
+  {
+    Generator: StaticIpGenerator,
+    group: "Other",
+    name: "static ip",
+    path: "../static-ip/index.js",
+    value: "static-ip",
   },
   {
     Generator: VnetGenerator,
