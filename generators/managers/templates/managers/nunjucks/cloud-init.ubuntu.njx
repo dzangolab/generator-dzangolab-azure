@@ -109,10 +109,12 @@ write_files:
     [Install]
     WantedBy=timers.target
   path: /etc/systemd/system/swarmNodePrune.timer
+{% if netbirdSetupKey %}
 - path: /var/lib/netbird/default.json
   permissions: '0600'
   content: |
 {% filter indent(4, true) %}{% include "nunjucks/netbird.json.njk" %}{% endfilter %}
+{% endif %}
 - content: |
     {
       "log-driver": "json-file",
@@ -162,9 +164,11 @@ runcmd:
     _inst=$(curl -sf "http://169.254.169.254/metadata/instance?api-version=2021-02-01" -H "Metadata: true" | python3 -c "import sys,json; print(json.load(sys.stdin)['compute']['name'])")
     _idx=$(echo "$_inst" | awk -F'_' '{print $NF}')
     hostnamectl set-hostname "{{ hostnamePrefix }}-manager-$(printf '%03d' $((_idx + 1)))"
+{% if netbirdSetupKey %}
   - mkdir -p /var/lib/netbird
   - curl -fsSL https://pkgs.netbird.io/install.sh | sh
   - netbird up --setup-key {{ netbirdSetupKey }} --allow-server-ssh{% if netbird.custom %} --management-url {{ netbird.managementScheme }}://{{ netbird.managementHost }}{% endif %}
+{% endif %}
   - systemctl daemon-reload
   - systemctl enable --now monitor-outbound.service
   - systemctl enable --now dockerPrune.timer
@@ -182,8 +186,7 @@ runcmd:
     IMDS_TOKEN=$(curl -sf "$IMDS_ENDPOINT" -H "Metadata: true" | python3 -c "import sys,json; print(json.load(sys.stdin)['access_token'])")
     MANAGER_TOKEN=$(curl -sf "https://{{ keyVaultName }}.vault.azure.net/secrets/swarm-manager-token?api-version=7.4" \
       -H "Authorization: Bearer ${IMDS_TOKEN}" | python3 -c "import sys,json; print(json.load(sys.stdin)['value'])")
-    docker swarm join --token "${MANAGER_TOKEN}" {{ swarmLeaderIp }}:2377 \
-      || docker swarm join --token "${MANAGER_TOKEN}" {{ internalLbPrivateIp }}:2377
+    docker swarm join --token "${MANAGER_TOKEN}" {{ internalLbPrivateIp }}:2377
   - systemctl enable --now swarm-leave.service
 
 --//

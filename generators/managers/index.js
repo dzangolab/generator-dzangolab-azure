@@ -32,7 +32,7 @@ export default class ManagersGenerator extends PulumiGenerator {
       type: Number,
       required: false,
       default: undefined,
-      desc: "Number of managers, not counting the leader: minCount and maxCount of the stack",
+      desc: "Number of managers in the scale set: minCount and maxCount of the stack",
     });
   }
 

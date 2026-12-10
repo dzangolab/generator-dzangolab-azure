@@ -105,7 +105,7 @@ export = async () => {
 
   new RoleAssignment(`${config.name}-managers-kv-role`, {
     scope: config.keyVaultId,
-    roleDefinitionId: interpolate`/subscriptions/${config.subscriptionId}/providers/Microsoft.Authorization/roleDefinitions/b86a8fe4-44ce-4948-aee5-eccb2c155cd7`,
+    roleDefinitionId: interpolate`/subscriptions/${config.subscriptionId}/providers/Microsoft.Authorization/roleDefinitions/4633458b-17de-408a-b874-0445c86b69e6`,
     principalId: vmss.identity.apply(i => i!.principalId!),
     principalType: "ServicePrincipal",
   }, { ...options, dependsOn: [vmss] });
