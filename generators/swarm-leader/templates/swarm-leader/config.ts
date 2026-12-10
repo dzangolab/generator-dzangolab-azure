@@ -161,7 +161,7 @@ export const getConfig = async () => {
   const swapSize = stackConfig.getNumber("swapSize") ?? 0;
 
   // Secret, because it holds the NetBird setup key and the SMTP password.
-  const customData = all([stackConfig.requireSecret("netbirdSetupKey"), stackConfig.requireSecret("smtpPassword")]).apply(
+  const customData = all([stackConfig.getSecret("netbirdSetupKey"), stackConfig.requireSecret("smtpPassword")]).apply(
     ([netbirdSetupKey, smtpPassword]) =>
       generateCustomData(cloudInitTemplate, {
         alertEmail,

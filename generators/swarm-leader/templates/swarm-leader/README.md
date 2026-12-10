@@ -23,7 +23,8 @@ The project creates none of these. They must exist before it runs:
 * The stack of the load balancer project, given by `loadBalancerStack`. The project reads `backendAddressPoolId` from it, and `internalLbBackendAddressPoolId` when the load balancer has an internal one. The leader joins these backend pools, so provision the load balancer before the leader.
 * The stacks named in `disks`, if any, such as those of the disks and NFS projects.
 * The public SSH key of each user in `users`, in the `ssh-keys` folder, three folders above this project. See [Users and SSH keys](#users-and-ssh-keys).
-* A [NetBird](https://netbird.io/) setup key, and an SMTP relay to send the system's email.
+* Optionally, a [NetBird](https://netbird.io/) setup key. See [NetBird](#netbird).
+* An SMTP relay to send the system's email.
 * Membership of an Entra group with the permissions in [Permissions](#permissions).
 
 ## Usage
@@ -56,6 +57,11 @@ pulumi config set smtpFrom <address>
 pulumi config set smtpHost <host>
 pulumi config set smtpUser <user>
 pulumi config set --secret smtpPassword <password>
+```
+
+* Optionally, set the NetBird setup key. See [NetBird](#netbird).
+
+```bash
 pulumi config set --secret netbirdSetupKey <setup key>
 ```
 
@@ -63,7 +69,7 @@ pulumi config set --secret netbirdSetupKey <setup key>
 
 ### To follow cloud-init
 
-The virtual machine has no public IP address. Reach it over NetBird, at the address NetBird gives it, on the SSH port, or through a bastion. To follow cloud-init from your machine:
+The virtual machine has no public IP address. If you set `netbirdSetupKey`, reach it over NetBird, at the address NetBird gives it, on the SSH port. Or use a bastion. To follow cloud-init from your machine:
 
 ```bash
 az vm run-command invoke --resource-group <resource group> --name <vmName> \
@@ -94,8 +100,8 @@ If `protect` is `true`, set it to `false` and run `pulumi up` first.
 | `keyVaultStack` | string | `<organization>/<prefix>-key-vault/<stack>` | Reference to the key vault's stack, with the default outputs `id` and `vaultName`. |
 | `loadBalancerStack` | string | `<organization>/<prefix>-load-balancer/<stack>` | Reference to the load balancer's stack, with the default outputs `backendAddressPoolId` and `internalLbBackendAddressPoolId`. |
 | `name` | string | `<stack>` | Pulumi name of the virtual machine, and prefix of the names of the other resources. |
-| `netbirdManagementUrl` | string | NetBird's cloud | URL of a self-hosted NetBird management server, such as `https://netbird.example.com:443`. |
-| `netbirdSetupKey` | string | None | **Required.** Setup key that registers the virtual machine with NetBird. A secret. |
+| `netbirdManagementUrl` | string | NetBird's cloud | URL of a self-hosted NetBird management server, such as `https://netbird.example.com:443`. Only if you set `netbirdSetupKey`. |
+| `netbirdSetupKey` | string | None | Secret. Setup key that registers the virtual machine with NetBird. If you don't set it, the virtual machine doesn't use NetBird. See [NetBird](#netbird). |
 | `osDiskSizeGb` | number | `30` | Size of the OS disk, in GB. |
 | `packages` | list of strings | None | Extra packages to install at first boot. |
 | `protect` | boolean | `false` | Protect the resources from deletion. |
@@ -121,6 +127,12 @@ In the defaults, `<prefix>` is the part of this project's name before its first 
 A reference is `[<organization>/]<project>[/<stack>][:<output>[,<output>...]]`. Names after `:` replace the default outputs, in the same order.
 
 `protect` and `retainOnDelete` apply to every resource of the project.
+
+### NetBird
+
+If you set `netbirdSetupKey`, the virtual machine installs [NetBird](https://netbird.io/) at first boot, and joins the NetBird network with this key. It joins NetBird's cloud, or the self-hosted server in `netbirdManagementUrl`.
+
+If you don't set `netbirdSetupKey`, the virtual machine doesn't install NetBird. The project ignores `netbirdManagementUrl`. To connect to the virtual machine, use a bastion.
 
 ### Disks and NFS shares
 
@@ -199,7 +211,7 @@ At first boot, cloud-init:
 2. creates the swap file, when `swapSize` is more than 0;
 3. creates the groups and the users, with their SSH keys;
 4. configures the SSH server: it listens on the SSH port, accepts keys only, and lets in only the members of the groups whose `ssh` is `true`;
-5. installs NetBird and registers the virtual machine with `netbirdSetupKey`, allowing NetBird's SSH;
+5. if you set `netbirdSetupKey`, installs NetBird and registers the virtual machine with this key, allowing NetBird's SSH;
 6. starts a service that emails `alertEmail` whenever a new outbound connection appears;
 7. disables services the virtual machine doesn't use, such as ModemManager and rpcbind, and stops automatic upgrades;
 8. installs Docker, configures its logs (`json-file` driver, at most five files of 10 MB per container, and a daily, seven-day rotation), and enables a timer that prunes unused containers, images, volumes and build cache every night;
