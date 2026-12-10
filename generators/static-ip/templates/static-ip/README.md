@@ -34,15 +34,19 @@ pulumi org set-default {your organization}
 pulumi stack init <%= stackName %>
 ```
 
-* Check the settings in `Pulumi.<%= stackName %>.yaml`. `resourceGroupStack` refers to the project `<%= resourceGroupProjectName %>`: change it if your resource group project has another name.
+* Check the settings in `Pulumi.<%= stackName %>.yaml`. `resourceGroupStack` refers to the project `<%= resourceGroupProjectName %>`: change it if your resource group project has another name. `vnetStack` is not in the file: add it if your vnet project is not named `<prefix>-vnet` (see [Settings](#settings)).
 
 * Run `pulumi up`
 
 ### To destroy the address
 
-```bash
-pulumi destroy
-```
+The generated stack config sets `protect` and `retainOnDelete` to `true`, so `pulumi destroy` alone fails.
+
+1. Set `protect` to `false` in `Pulumi.<%= stackName %>.yaml`.
+2. Run `pulumi up`, so that the stack records the change.
+3. Run `pulumi destroy`.
+
+The address stays in Azure, and stays billed, until you delete it yourself in the Azure portal or the Azure CLI. To delete it with the stack, also set `retainOnDelete` to `false` before step 2.
 
 ## Settings
 
