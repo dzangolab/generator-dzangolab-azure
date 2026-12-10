@@ -77,12 +77,10 @@ write_files:
   permissions: '0644'
   content: |
 {% filter indent(4, true) %}{% include "nunjucks/monitor-outbound.service.njk" %}{% endfilter %}
-{% if netbirdSetupKey %}
 - path: /var/lib/netbird/default.json
   permissions: '0600'
   content: |
 {% filter indent(4, true) %}{% include "nunjucks/netbird.json.njk" %}{% endfilter %}
-{% endif %}
 - content: |
     {
       "log-driver": "json-file",
@@ -128,11 +126,9 @@ write_files:
 
 runcmd:
   - systemctl restart ssh
-{% if netbirdSetupKey %}
   - mkdir -p /var/lib/netbird
   - curl -fsSL https://pkgs.netbird.io/install.sh | sh
   - netbird up --setup-key {{ netbirdSetupKey }} --allow-server-ssh{% if netbird.custom %} --management-url {{ netbird.managementScheme }}://{{ netbird.managementHost }}{% endif %}
-{% endif %}
   - systemctl daemon-reload
   - systemctl enable --now monitor-outbound.service
   - systemctl enable --now dockerPrune.timer

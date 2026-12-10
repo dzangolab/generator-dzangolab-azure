@@ -154,7 +154,7 @@ export const getConfig = async () => {
     });
   }
 
-  const netbirdSetupKey = stackConfig.get("netbirdSetupKey");
+  const netbirdSetupKey = stackConfig.require("netbirdSetupKey");
   const netbirdManagementUrl = stackConfig.get("netbirdManagementUrl");
 
   function parseNetbirdUrl(url: string): { scheme: string; host: string } {

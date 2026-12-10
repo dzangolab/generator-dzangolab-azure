@@ -332,6 +332,7 @@ describe("yo dzangolab-azure:workers", () => {
 
     for (const line of [
       'stackConfig.require("alertEmail")',
+      'stackConfig.require("netbirdSetupKey")',
       'stackConfig.require("smtpFrom")',
       'stackConfig.require("smtpHost")',
       'stackConfig.requireSecret("smtpPassword")',
@@ -395,25 +396,6 @@ describe("yo dzangolab-azure:workers", () => {
     const result = await runDirectly();
 
     result.assertFileContent("acme-workers/config.ts", "set enableInternalLb to true");
-  });
-
-  it("reads netbirdSetupKey as optional", async () => {
-    const result = await runDirectly();
-
-    result.assertFileContent("acme-workers/config.ts", 'const netbirdSetupKey = stackConfig.get("netbirdSetupKey");');
-  });
-
-  it("installs NetBird only when netbirdSetupKey is set", async () => {
-    const result = await runDirectly();
-
-    result.assertFileContent(
-      "acme-workers/nunjucks/cloud-init.ubuntu.njx",
-      "{% if netbirdSetupKey %}\n- path: /var/lib/netbird/default.json\n",
-    );
-    result.assertFileContent(
-      "acme-workers/nunjucks/cloud-init.ubuntu.njx",
-      /{% if netbirdSetupKey %}\n {2}- mkdir -p \/var\/lib\/netbird\n {2}- curl -fsSL https:\/\/pkgs\.netbird\.io\/install\.sh \| sh\n {2}- netbird up [^\n]*\n{% endif %}\n/,
-    );
   });
 
   it("refuses a stack reference that is not [<organization>/]<project>[/<stack>]", async () => {

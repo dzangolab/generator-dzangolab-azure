@@ -19,8 +19,7 @@ The project creates none of these: they must exist before it runs.
 * The stack of the load balancer project, given by `loadBalancerStack`, with its internal load balancer enabled (`enableInternalLb: "true"`). Without the internal load balancer, the outputs this project reads don't exist, and the project fails.
 * The stacks named in `disks`, if any: NFS or Disks projects.
 * A public SSH key file for each user in `users`, in the `ssh-keys` folder next to this project's folder. See [Users and SSH access](#users-and-ssh-access).
-* Optionally, a [NetBird](https://netbird.io/) setup key. See [NetBird](#netbird).
-* An SMTP relay to send alerts through.
+* A [NetBird](https://netbird.io/) setup key, and an SMTP relay to send alerts through.
 * Membership of an Entra group with these permissions:
   * Contributor on the resource group, or Virtual Machine Contributor, Network Contributor and Monitoring Contributor.
   * The right to assign roles on the key vault, such as Role Based Access Control Administrator, User Access Administrator or Owner, for the role assignment of the scale set.
@@ -56,13 +55,8 @@ pulumi config set smtpFrom <email address>
 pulumi config set smtpHost <host name>
 pulumi config set smtpUser <user name>
 pulumi config set --secret smtpPassword <password>
-pulumi config set --path 'users[0].name' <user name>
-```
-
-* Optionally, set the NetBird setup key. See [NetBird](#netbird).
-
-```bash
 pulumi config set --secret netbirdSetupKey <setup key>
+pulumi config set --path 'users[0].name' <user name>
 ```
 
 * Run `pulumi up`
@@ -85,8 +79,8 @@ pulumi config set --secret netbirdSetupKey <setup key>
 | `maxCount` | number | `8` | Maximum number of workers, in the autoscale setting. |
 | `minCount` | number | `3` | Minimum number of workers, in the autoscale setting. |
 | `name` | string | `<stack>` | Pulumi name of the scale set, and prefix of the names of the other resources. |
-| `netbirdManagementUrl` | string | NetBird's cloud | URL of a self-hosted NetBird management server, such as `https://netbird.acme.com`. Only if you set `netbirdSetupKey`. |
-| `netbirdSetupKey` | secret | None | NetBird setup key. The virtual machines use it to join the NetBird network. If you don't set it, the virtual machines don't use NetBird. See [NetBird](#netbird). |
+| `netbirdManagementUrl` | string | None | URL of a self-hosted NetBird management server, such as `https://netbird.acme.com`. When not set, the virtual machines join NetBird's cloud. |
+| `netbirdSetupKey` | secret | None | NetBird setup key the virtual machines join the NetBird network with. Required. |
 | `osDiskSizeGb` | number | `30` | Size of each virtual machine's OS disk, in GB. |
 | `packages` | list of strings | None | Extra apt packages to install on each virtual machine. |
 | `protect` | boolean | `false` | Protect the resources from deletion. |
@@ -110,12 +104,6 @@ pulumi config set --secret netbirdSetupKey <setup key>
 A reference to a stack is `[<organization>/]<project>[/<stack>][:<output>[,<output>]]`. In the defaults of the settings ending in `Stack`, `<prefix>` is the part of this project's name before its first hyphen. `<organization>` and `<stack>` are the organization and stack of this project.
 
 `protect` and `retainOnDelete` apply to every resource.
-
-### NetBird
-
-If you set `netbirdSetupKey`, each virtual machine installs [NetBird](https://netbird.io/) at first boot, and joins the NetBird network with this key. It joins NetBird's cloud, or the self-hosted server in `netbirdManagementUrl`.
-
-If you don't set `netbirdSetupKey`, the virtual machines don't install NetBird. The project ignores `netbirdManagementUrl`.
 
 ### Disks
 
@@ -163,7 +151,7 @@ The cloud-init template in the `nunjucks` folder, rendered with the stack settin
 * Sets the hostname to `<prefix>-worker-<n>`, where `<n>` is the instance number in the scale set, from `001`.
 * Creates the groups and users: see [Users and SSH access](#users-and-ssh-access).
 * Hardens the SSH server, which listens on `sshPort`.
-* If you set `netbirdSetupKey`, joins the NetBird network with this key.
+* Joins the NetBird network with `netbirdSetupKey`.
 * Installs Docker, with log rotation and a daily prune of unused containers, images, volumes and build cache.
 * Sends email through the SMTP relay, and emails `alertEmail` each time a new outbound connection is seen.
 * Adds a swap file, when `swapSize` is not `0`.

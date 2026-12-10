@@ -17,8 +17,7 @@ The cloud-init template of the virtual machines is `nunjucks/cloud-init.ubuntu.n
 * The stack of the load balancer project, given by `loadBalancerStack`, with its internal load balancer: `enableInternalLb` set to `true`. Without it, the outputs this project reads don't exist, and the project fails. After you enable it, run `pulumi up` on the load balancer. If the original leader exists, run `pulumi up` on the swarm leader project, so that the original leader joins the internal load balancer. Then run this project.
 * The stacks named in `disks`, if any, such as the stack of the NFS project.
 * A public SSH key for each user in `users`, in the `ssh-keys` folder next to this project's folder. See [Users and groups](#users-and-groups).
-* Optionally, a [NetBird](https://netbird.io/) setup key. See [NetBird](#netbird).
-* An SMTP relay, to send the virtual machines' email.
+* A [NetBird](https://netbird.io/) setup key, and an SMTP relay to send the virtual machines' email.
 * Membership of an Entra group with these permissions:
 
 | To | You need |
@@ -58,13 +57,8 @@ pulumi config set smtpFrom noreply@example.com
 pulumi config set smtpHost smtp.example.com
 pulumi config set smtpUser acme
 pulumi config set --secret smtpPassword
-pulumi config set --path 'users[0].name' alice
-```
-
-* Optionally, set the NetBird setup key. See [NetBird](#netbird).
-
-```bash
 pulumi config set --secret netbirdSetupKey
+pulumi config set --path 'users[0].name' alice
 ```
 
 * Run `pulumi up`
@@ -127,8 +121,8 @@ config:
 | `maxCount` | number | `3` | Maximum number of managers. See [Autoscaling](#autoscaling). |
 | `minCount` | number | `3` | Minimum number of managers, and the number the scale set starts with. See [Autoscaling](#autoscaling). |
 | `name` | string | `<stack>` | Pulumi name of the scale set, and prefix of the names of the other resources. |
-| `netbirdManagementUrl` | string | NetBird's cloud | URL of a self-hosted NetBird management server, such as `https://netbird.example.com`. Only if you set `netbirdSetupKey`. |
-| `netbirdSetupKey` | string | None | Secret. NetBird setup key. The virtual machines use it to join the NetBird network. If you don't set it, the virtual machines don't use NetBird. See [NetBird](#netbird). |
+| `netbirdManagementUrl` | string | NetBird's cloud | URL of a self-hosted NetBird management server, such as `https://netbird.example.com`. |
+| `netbirdSetupKey` | string | None | Required. NetBird setup key the virtual machines join the NetBird network with. Set it as a secret. |
 | `osDiskSizeGb` | number | `30` | Size of each virtual machine's OS disk, in GiB. |
 | `packages` | list of strings | None | Extra apt packages to install on the virtual machines. |
 | `protect` | boolean | `false` | Protect the resources from deletion. |
@@ -173,12 +167,6 @@ Setting `groups` replaces all three. Keep a group named `data`: the cloud-init t
 
 Azure requires an administrator account on each virtual machine. The project creates it as `azureadmin`, with a public SSH key that has no private key, no shell and a locked password: nobody can log in as `azureadmin`.
 
-### NetBird
-
-If you set `netbirdSetupKey`, each virtual machine installs [NetBird](https://netbird.io/) at first boot, and joins the NetBird network with this key. It joins NetBird's cloud, or the self-hosted server in `netbirdManagementUrl`.
-
-If you don't set `netbirdSetupKey`, the virtual machines don't install NetBird. The project ignores `netbirdManagementUrl`.
-
 ### Disks
 
 Each entry of `disks` mounts a disk on every virtual machine, at `mountPath`. An NFS share, with `type: nfs`, is given by one of:
@@ -215,7 +203,7 @@ At first boot, cloud-init sets up each virtual machine:
 * It names the host `<prefix>-manager-<n>`, where `<n>` is the virtual machine's index in the scale set plus 1, on three digits: `<%= projectName.split("-")[0] %>-manager-001`.
 * It sets up SSH on `sshPort`, with key authentication only, for the groups with `ssh: true`.
 * It sets up msmtp to send email through the SMTP relay.
-* If you set `netbirdSetupKey`, it joins the NetBird network with this key, with NetBird's SSH server allowed.
+* It joins the NetBird network with `netbirdSetupKey`, with NetBird's SSH server allowed.
 * It mounts the entries of `disks`, and adds a swap file when `swapSize` is not `0`.
 * It starts a service that sends an email to `alertEmail` whenever the virtual machine opens a new outbound connection.
 * It limits the size of Docker's logs, and starts a timer that prunes Docker's unused containers, images, volumes and build cache every day.
