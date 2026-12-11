@@ -1,0 +1,21 @@
+---
+# Day-2 counterpart of cloud-init's runcmd, which masks the same units when a
+# VM is created. All NFS mounts are NFSv4.1 (Azure Files), which needs neither
+# rpcbind nor rpc-statd. rpcbind stays installed: nfs-common depends on it.
+- name: Mask unused host services
+  hosts: swarm
+  become: true
+  tasks:
+    - name: Stop, disable and mask the unit
+      ansible.builtin.systemd_service:
+        enabled: false
+        masked: true
+        name: "{{ item }}"
+        state: stopped
+      # rpcbind.socket before rpcbind.service: the socket would start the
+      # service again.
+      loop:
+        - ModemManager.service
+        - rpcbind.socket
+        - rpcbind.service
+        - udisks2.service

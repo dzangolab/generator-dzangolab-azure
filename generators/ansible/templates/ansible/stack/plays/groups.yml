@@ -1,0 +1,16 @@
+---
+# The portainer and traefik groups are the first host of swarm_managers. An inventory can't
+# say "first host of a group", so this play builds them on each run. They follow the next
+# manager when you remove swarm_leader from the inventory.
+- name: Put the first manager in the portainer and traefik groups
+  hosts: swarm_managers[0]
+  gather_facts: false
+  tags:
+    - always
+  tasks:
+    - name: Add the host to the groups
+      ansible.builtin.group_by:
+        key: "{{ item }}"
+      loop:
+        - portainer
+        - traefik

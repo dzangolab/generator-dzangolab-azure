@@ -1,0 +1,14 @@
+# Replace with the email that Let's Encrypt sends certificate notices to.
+traefik__acme_email: EMAIL
+traefik__dashboard: true
+traefik__deploy_dir: "{{ deploy_dir }}/traefik"
+traefik__deploy_group: "{{ deploy_group }}"
+traefik__deploy_user: "{{ deploy_user }}"
+traefik__domain: "traefik.{{ domain }}"
+traefik__image: "traefik"
+traefik__label: "traefik"
+traefik__log_level: DEBUG
+traefik__network: "{{ network_public }}"
+traefik__nfs: false
+traefik__state: "started"
+traefik__version: v3.7.5

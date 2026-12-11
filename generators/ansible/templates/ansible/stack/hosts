@@ -1,0 +1,23 @@
+[all:vars]
+ansible_python_interpreter=/usr/bin/python3
+
+# Filled by plays/groups.yml with the first host of swarm_managers.
+[portainer]
+
+[swarm:children]
+swarm_managers
+swarm_workers
+
+[swarm_managers]
+# The original leader. In ~/.ssh/config, map the alias <%= stackName %>-leader to its address
+# and your user name. Remove this line after you destroy the original leader.
+swarm_leader ansible_host=<%= stackName %>-leader
+# Copy this line for each manager node, with an alias of your ~/.ssh/config:
+# <%= stackName %>-manager-1 ansible_host=<%= stackName %>-manager-1
+
+[swarm_workers]
+# Copy this line for each worker node, with an alias of your ~/.ssh/config:
+# <%= stackName %>-worker-1 ansible_host=<%= stackName %>-worker-1
+
+# Filled by plays/groups.yml with the first host of swarm_managers.
+[traefik]

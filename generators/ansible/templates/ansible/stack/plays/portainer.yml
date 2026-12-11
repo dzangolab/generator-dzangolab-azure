@@ -1,0 +1,27 @@
+---
+- name: Build the portainer and traefik groups
+  ansible.builtin.import_playbook: groups.yml
+
+- name: Create required portainer directories on the NFS share
+  hosts: portainer
+  become: yes
+  tasks:
+    - name: Ensure necessary directories exist
+      file:
+        group: "{{ deploy_group }}"
+        owner: "{{ deploy_user }}"
+        path: "{{ deploy_dir }}/{{ item }}"
+        state: directory
+        recurse: true
+      with_items:
+        - "portainer/data"
+      when:
+        - nfs
+
+- name: Deploy Portainer
+  hosts: portainer
+  become: true
+  tasks:
+    - name: Deploy Portainer
+      ansible.builtin.import_role:
+        name: dzangolab.docker.docker_portainer

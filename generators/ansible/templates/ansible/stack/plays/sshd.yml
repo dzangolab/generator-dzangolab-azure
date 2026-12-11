@@ -1,0 +1,60 @@
+---
+# Day-2 counterpart of cloud-init, which writes the managers project's nunjucks/sshd_config.njk
+# to /etc/ssh/sshd_config.d/10-hardening.conf only when a VM is created. The
+# port and the SSH groups are read from the running sshd, as Pulumi set them.
+# Reloading sshd keeps open sessions; keep one open while running this play anyway.
+- name: Install the sshd hardening drop-in
+  hosts: swarm
+  become: true
+  vars:
+    sshd_dropin: /etc/ssh/sshd_config.d/10-hardening.conf
+    # Names cloud-init used before 10-hardening.conf.
+    sshd_old_dropins:
+      - /etc/ssh/sshd_config.d/90-server.conf
+      - /etc/ssh/sshd_config.d/server.conf
+    # The managers project, beside this folder.
+    sshd_template: "{{ playbook_dir }}/../../../<%= managersFolder || 'MANAGERS_FOLDER' %>/nunjucks/sshd_config.njk"
+  tasks:
+    - name: Read the running sshd configuration
+      ansible.builtin.command: /usr/sbin/sshd -T
+      changed_when: false
+      check_mode: false
+      register: sshd_running
+
+    - name: Keep the running port and SSH groups
+      ansible.builtin.set_fact:
+        sshd_groups: "{{ sshd_running.stdout_lines | select('match', '^allowgroups ') | map('split') | map('last') | list }}"
+        sshd_port: "{{ (sshd_running.stdout_lines | select('match', '^port ') | first).split()[1] }}"
+
+    # The template expects the group objects of the Pulumi config.
+    - name: Build the SSH group list for the template
+      ansible.builtin.set_fact:
+        sshd_group_configs: "{{ sshd_group_configs | default([]) + [{'name': item, 'ssh': true}] }}"
+      loop: "{{ sshd_groups }}"
+
+    # The template is shared with nunjucks, which keeps the newline after a
+    # block tag: trim_blocks=False does the same. `groups` is passed through
+    # template_vars because Ansible reserves it for inventory groups.
+    - name: Write the hardening drop-in
+      ansible.builtin.copy:
+        content: >-
+          {{ lookup('ansible.builtin.template', sshd_template, trim_blocks=False,
+          template_vars={'groups': sshd_group_configs,
+          'sshPort': sshd_port}) }}
+        dest: "{{ sshd_dropin }}"
+        group: root
+        mode: "0600"
+        owner: root
+        validate: /usr/sbin/sshd -t -f %s
+      register: sshd_dropin_written
+
+    - name: Remove the old drop-ins
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop: "{{ sshd_old_dropins }}"
+      register: sshd_old_removed
+
+    - name: Validate the full sshd configuration and reload sshd
+      ansible.builtin.shell: /usr/sbin/sshd -t && systemctl reload ssh
+      when: sshd_dropin_written.changed or sshd_old_removed.changed
