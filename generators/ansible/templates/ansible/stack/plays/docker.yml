@@ -1,0 +1,154 @@
+---
+- name: Build the portainer and traefik groups
+  ansible.builtin.import_playbook: groups.yml
+
+- name: Create docker networks
+  hosts: swarm_managers[0]
+  tasks:
+    - command: "docker network create -d overlay --attachable {{ item }}"
+      ignore_errors: yes
+      with_items:
+        - "{{ network_private }}"
+        - "{{ network_public }}"
+  tags:
+    - networks
+
+- name: Label portainer node(s)
+  hosts: portainer
+  tasks:
+    - name: Get node id
+      command: "docker info -f {% raw %}'{{.Swarm.NodeID}}'{% endraw %}"
+      register: node_id
+    - name: label_node
+      command: "docker node update --label-add portainer=true {{ node_id.stdout }}"
+      ignore_errors: yes
+  tags:
+    - labels
+
+- name: Label traefik node
+  hosts: traefik
+  tasks:
+    - name: Get node id
+      command: "docker info -f {% raw %}'{{.Swarm.NodeID}}'{% endraw %}"
+      register: node_id
+    - name: Label node
+      command: "docker node update --label-add traefik=true {{ node_id.stdout }}"
+      ignore_errors: yes
+  tags:
+    - labels
+
+- name: Setup logrotate for docker container logs
+  hosts: swarm
+  become: true
+  tasks:
+    - blockinfile:
+        path: "/etc/logrotate.d/docker-container"
+        block: |
+          /var/lib/docker/containers/*/*.log {
+            compress
+            copytruncate
+            create
+            daily
+            dateext
+            dateformat -%Y%m%d
+            delaycompress
+            missingok
+            rotate 7
+          }
+        create: true
+  tags:
+    - logrotate
+
+# Soft dependency: docker waits for the NFS share at boot but still starts if
+# the mount fails. RequiresMountsFor would be hard; WantsMountsFor needs
+# systemd 256 (Ubuntu 24.04 has 255). Takes effect at the next boot, docker is
+# not restarted.
+- name: Make docker wait for the NFS share at boot
+  hosts: swarm
+  become: true
+  vars:
+    nfs_mount_unit: "{{ deploy_dir | regex_replace('^/', '') | replace('/', '-') }}.mount"
+  tasks:
+    - name: Create the docker.service drop-in directory
+      ansible.builtin.file:
+        group: root
+        mode: "0755"
+        owner: root
+        path: /etc/systemd/system/docker.service.d
+        state: directory
+    - name: Order docker.service after the NFS mount
+      ansible.builtin.copy:
+        content: |
+          [Unit]
+          Wants={{ nfs_mount_unit }}
+          After={{ nfs_mount_unit }}
+        dest: /etc/systemd/system/docker.service.d/nfs.conf
+        group: root
+        mode: "0644"
+        owner: root
+      notify: Reload systemd
+  handlers:
+    - name: Reload systemd
+      ansible.builtin.systemd_service:
+        daemon_reload: true
+  tags:
+    - nfs
+
+# Without --volumes: on every node, a volume with no running container would be deleted.
+- name: Prune system daily
+  hosts: swarm
+  become: true
+  roles:
+    - role: victy.ansible-systemd-timers
+  vars:
+    timers:
+      dockerPrune:
+        timer_command: /usr/bin/docker system prune -a -f
+        timer_OnCalendar: "*-*-* 00:13:25"
+  tags:
+    - docker-cron
+
+# Never prints a secret's value. A Docker secret that already exists is left as it is.
+- name: Create docker secrets from the key vault
+  hosts: swarm_managers[0]
+  become: yes
+  tags:
+    - secrets
+  tasks:
+    - name: Fetch secrets from Azure Key Vault
+      shell: "az keyvault secret show --vault-name {{ azure_keyvault_name }} --name {{ item.key }} --query value -o tsv"
+      delegate_to: 127.0.0.1
+      become: false
+      register: kv_secrets
+      changed_when: false
+      ignore_errors: true
+      no_log: true
+      loop: "{{ docker_secrets | default({}, true) | dict2items }}"
+
+    - name: Report failed secret fetches
+      debug:
+        msg: "Failed to fetch secret '{{ item.item.key }}' from Key Vault: {{ item.stderr }}"
+      when: item.rc != 0
+      loop: "{{ kv_secrets.results }}"
+      loop_control:
+        label: "{{ item.item.key }}"
+
+    # The value goes in through stdin, so it never shows in the process list.
+    - name: Create docker secrets
+      ansible.builtin.command:
+        argv:
+          - docker
+          - secret
+          - create
+          - "{{ item.item.key }}-{{ item.item.value }}"
+          - "-"
+        stdin: "{{ item.stdout }}"
+        stdin_add_newline: false
+      when: item.rc == 0
+      loop: "{{ kv_secrets.results }}"
+      no_log: true
+      register: docker_secret_result
+      failed_when:
+        - docker_secret_result.rc != 0
+        - "'already exists' not in docker_secret_result.stderr"
+      changed_when: docker_secret_result.rc == 0

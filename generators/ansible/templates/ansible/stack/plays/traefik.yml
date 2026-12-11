@@ -1,0 +1,51 @@
+---
+- name: Build the portainer and traefik groups
+  ansible.builtin.import_playbook: groups.yml
+
+- name: Create required traefik directories and files on the NFS share
+  hosts: traefik
+  become: yes
+  tasks:
+    - name: Ensure necessary directories exist
+      file:
+        group: "{{ deploy_group }}"
+        owner: "{{ deploy_user }}"
+        path: "{{ deploy_dir }}/{{ item }}"
+        state: directory
+        recurse: true
+      with_items:
+        - "traefik/acme"
+        - "traefik/logs"
+      when:
+        - nfs
+
+    - name: Create an empty acme.json
+      file:
+        path: "{{ deploy_dir }}/traefik/acme/acme.json"
+        state: touch
+        group: "{{ deploy_group }}"
+        owner: "{{ deploy_user }}"
+        mode: "0600"
+      when:
+        - nfs
+
+- name: Deploy traefik
+  hosts: traefik
+  tasks:
+    - name: Get traefik dashboard password from Azure Key Vault
+      shell: "az keyvault secret show --vault-name {{ azure_keyvault_name }} --name traefik-dashboard-password --query value -o tsv"
+      delegate_to: 127.0.0.1
+      register: traefik_dashboard_password
+      changed_when: false
+      no_log: true
+    - name: Compute traefik htpasswd
+      shell: "htpasswd -bn admin {{ traefik_dashboard_password.stdout | quote }} | sed -e 's/\\$/\\$\\$/g'"
+      delegate_to: 127.0.0.1
+      register: traefik_dashboard_basicauth_password
+      changed_when: false
+      no_log: true
+    - name: Deploy traefik
+      ansible.builtin.import_role:
+        name: dzangolab.docker.docker_traefik
+      vars:
+        traefik__dashboard_basicauth_passwords: ["{{ traefik_dashboard_basicauth_password.stdout }}"]

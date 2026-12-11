@@ -1,0 +1,6 @@
+.env*
+!.env.example
+.ansible-retry/
+*.retry
+*/roles/
+.vault_pass*

@@ -1,3 +1,4 @@
+import AnsibleGenerator from "../ansible/index.js";
 import DisksGenerator from "../disks/index.js";
 import KeyVaultGenerator from "../key-vault/index.js";
 import LoadBalancerGenerator from "../load-balancer/index.js";
@@ -39,6 +40,13 @@ export const MENU_ENTRIES = [
     name: "workers",
     path: "../workers/index.js",
     value: "workers",
+  },
+  {
+    Generator: AnsibleGenerator,
+    group: "Docker",
+    name: "ansible",
+    path: "../ansible/index.js",
+    value: "ansible",
   },
   {
     Generator: ResourceGroupGenerator,
