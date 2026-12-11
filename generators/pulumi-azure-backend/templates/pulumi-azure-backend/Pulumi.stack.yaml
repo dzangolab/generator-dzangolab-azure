@@ -1,0 +1,4 @@
+config:
+  <%= projectName %>:groups: []
+  <%= projectName %>:protect: false
+  <%= projectName %>:retainOnDelete: false

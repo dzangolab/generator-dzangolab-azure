@@ -5,6 +5,7 @@ import KeyVaultGenerator from "../key-vault/index.js";
 import LoadBalancerGenerator from "../load-balancer/index.js";
 import ManagersGenerator from "../managers/index.js";
 import NfsGenerator from "../nfs/index.js";
+import PulumiAzureBackendGenerator from "../pulumi-azure-backend/index.js";
 import ResourceGroupGenerator from "../resource-group/index.js";
 import SecretsGenerator from "../secrets/index.js";
 import StaticIpGenerator from "../static-ip/index.js";
@@ -48,6 +49,13 @@ export const MENU_ENTRIES = [
     name: "ansible",
     path: "../ansible/index.js",
     value: "ansible",
+  },
+  {
+    Generator: PulumiAzureBackendGenerator,
+    group: "Pulumi",
+    name: "Pulumi azure backend",
+    path: "../pulumi-azure-backend/index.js",
+    value: "pulumi-azure-backend",
   },
   {
     Generator: ResourceGroupGenerator,
