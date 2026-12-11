@@ -1,4 +1,6 @@
+import AnsibleGenerator from "../ansible/index.js";
 import DisksGenerator from "../disks/index.js";
+import EntraGenerator from "../entra/index.js";
 import KeyVaultGenerator from "../key-vault/index.js";
 import LoadBalancerGenerator from "../load-balancer/index.js";
 import ManagersGenerator from "../managers/index.js";
@@ -40,6 +42,13 @@ export const MENU_ENTRIES = [
     name: "workers",
     path: "../workers/index.js",
     value: "workers",
+  },
+  {
+    Generator: AnsibleGenerator,
+    group: "Docker",
+    name: "ansible",
+    path: "../ansible/index.js",
+    value: "ansible",
   },
   {
     Generator: PulumiAzureBackendGenerator,
@@ -103,6 +112,13 @@ export const MENU_ENTRIES = [
     name: "secrets",
     path: "../secrets/index.js",
     value: "secrets",
+  },
+  {
+    Generator: EntraGenerator,
+    group: "Other",
+    name: "entra",
+    path: "../entra/index.js",
+    value: "entra",
   },
 ];
 

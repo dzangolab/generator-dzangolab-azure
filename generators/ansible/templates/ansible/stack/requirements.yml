@@ -1,0 +1,10 @@
+collections:
+  - name: dzangolab.devops
+    version: "0.2.0"
+  - name: dzangolab.docker
+    version: "2.0.0"
+
+roles:
+  - name: victy.ansible-systemd-timers
+    src: https://github.com/vlcty/ansible-systemd-timers
+    version: 965dbcf35e596c0e8784ab8adf636ae3e3139da9

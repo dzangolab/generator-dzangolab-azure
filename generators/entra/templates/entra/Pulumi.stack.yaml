@@ -1,0 +1,24 @@
+config:
+  <%= projectName %>:directoryRoles: <%- JSON.stringify(directoryRoles) %>
+  <%= projectName %>:group:
+    displayName: <%- JSON.stringify(groupName) %>
+<% if (groupObjectId) { -%>
+    objectId: <%- JSON.stringify(groupObjectId) %>
+<% } -%>
+    owners: <%- JSON.stringify(owners) %>
+    users: <%- JSON.stringify(members) %>
+  <%= projectName %>:protect: "false"
+  <%= projectName %>:resourceGroupStack: <%= resourceGroupProjectName %>
+  <%= projectName %>:retainOnDelete: "false"
+<% if (dockerSwarm) { -%>
+  <%= projectName %>:roleAssignments:
+    - role: Contributor
+    - role: Key Vault Administrator
+    - role: Role Based Access Control Administrator
+      assignableRoles:
+        - Key Vault Administrator
+        - Key Vault Secrets Officer
+        - Key Vault Secrets User
+<% } else { -%>
+  <%= projectName %>:roleAssignments: []
+<% } -%>

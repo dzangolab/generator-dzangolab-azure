@@ -1,0 +1,44 @@
+<% if (keyVaultName) { -%>
+azure_keyvault_name: <%= keyVaultName %>
+<% } else { -%>
+# Replace with the key vault's name. To print it, run this in the key vault project's folder:
+# pulumi stack output vaultName --stack <%= stackName %>
+azure_keyvault_name: KEY_VAULT_NAME
+<% } -%>
+
+deploy_dir: /mnt/nfs
+deploy_group: data
+deploy_user: azureadmin
+
+# The secrets of the key vault to create Docker secrets from: the name of each secret,
+# and the date of its value. `just docker-secrets` creates `<secret>-<date>`.
+docker_secrets: {}
+# docker_secrets:
+#   postgres-password: 20261206
+#   smtp-password: 20261206
+
+# Replace with the domain that Portainer and Traefik use.
+domain: DOMAIN
+
+network_private: private
+network_public: public
+
+nfs: false
+
+ssh_key_folder: "{{ inventory_dir }}/ssh-keys"
+# Replace with the names of the keys in ssh-keys, without .pub, that `just ssh-keys`
+# gives to deploy_user.
+ssh_keys:
+  - KEY
+
+users__groups:
+  - admins
+  - data
+  - docker
+users__key_dir: "{{ inventory_dir }}/ssh-keys"
+# Replace with the user accounts, such as `- name: alice`, each with its key in ssh-keys.
+# `just users` removes the other regular accounts, and stops while this list is empty.
+# Keep it the same as the `users` setting of the managers and workers projects.
+users__list: []
+users__protected:
+  - azureadmin

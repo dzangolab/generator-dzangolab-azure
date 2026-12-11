@@ -1,0 +1,66 @@
+# Ansible plays for the <%= stackName %> swarm.
+# Extra arguments go to ansible-playbook, for example `just traefik --check`.
+
+# List the recipes.
+default:
+    @just --list
+
+# Update apt packages on all hosts.
+apt-update *args:
+    ansible-playbook dzangolab.devops.apt_update {{args}}
+
+# Set up docker swarm.
+docker *args:
+    ansible-playbook plays/docker.yml {{args}}
+
+# Set up docker labels.
+docker-labels *args:
+    ansible-playbook plays/docker.yml --tags "labels" {{args}}
+
+# Set up docker networks.
+docker-networks *args:
+    ansible-playbook plays/docker.yml --tags "networks" {{args}}
+
+# Make docker wait for the NFS share at boot.
+docker-nfs *args:
+    ansible-playbook plays/docker.yml --tags "nfs" {{args}}
+
+# Create docker secrets from the key vault secrets in docker_secrets.
+docker-secrets *args:
+    ansible-playbook plays/docker.yml --tags "secrets" {{args}}
+
+# Mask unused host services (ModemManager, rpcbind, udisks2).
+host-services *args:
+    ansible-playbook plays/host-services.yml {{args}}
+
+# Install ansible roles.
+install:
+    ansible-galaxy install -r requirements.yml --force
+
+# Set up portainer.
+portainer *args:
+    ansible-playbook plays/portainer.yml {{args}}
+
+# Stop portainer.
+portainer-down *args:
+    ansible-playbook plays/portainer.yml --extra-vars="portainer__state=stopped" {{args}}
+
+# Update SSH keys.
+ssh-keys *args:
+    ansible-playbook plays/ssh-keys.yml {{args}}
+
+# Install the sshd hardening drop-in (10-hardening.conf) on the running nodes.
+sshd *args:
+    ansible-playbook plays/sshd.yml {{args}}
+
+# Set up traefik.
+traefik *args:
+    ansible-playbook plays/traefik.yml {{args}}
+
+# Stop traefik.
+traefik-down *args:
+    ansible-playbook plays/traefik.yml --extra-vars="traefik__state=stopped" {{args}}
+
+# Create user accounts and their SSH keys, remove the others.
+users *args:
+    ansible-playbook dzangolab.devops.users {{args}}
