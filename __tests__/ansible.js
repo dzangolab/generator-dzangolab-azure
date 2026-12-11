@@ -256,7 +256,9 @@ describe("yo dzangolab-azure:ansible", () => {
     const traefik = readGenerated(await runDirectly(), "plays/traefik.yml");
 
     expect(traefik).toContain("--name traefik-dashboard-password");
-    expect(traefik).toContain("htpasswd -bn admin {{ traefik_dashboard_password.stdout | quote }}");
+    expect(traefik).toContain("htpasswd -in admin");
+    expect(traefik).toContain('stdin: "{{ traefik_dashboard_password.stdout }}"');
+    expect(traefik).not.toContain("htpasswd -bn");
     expect(traefik.match(/no_log: true/g)).toHaveLength(2);
     expect(traefik).not.toContain("/mnt/nfs");
   });

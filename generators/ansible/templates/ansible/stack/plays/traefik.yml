@@ -38,8 +38,11 @@
       register: traefik_dashboard_password
       changed_when: false
       no_log: true
+    # The password goes in through stdin, so it never shows in the process list.
     - name: Compute traefik htpasswd
-      shell: "htpasswd -bn admin {{ traefik_dashboard_password.stdout | quote }} | sed -e 's/\\$/\\$\\$/g'"
+      shell: "htpasswd -in admin | sed -e 's/\\$/\\$\\$/g'"
+      args:
+        stdin: "{{ traefik_dashboard_password.stdout }}"
       delegate_to: 127.0.0.1
       register: traefik_dashboard_basicauth_password
       changed_when: false
