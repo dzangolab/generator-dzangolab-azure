@@ -12,11 +12,13 @@ The cloud-init template of the virtual machines is `nunjucks/cloud-init.ubuntu.n
 * The resource group. Set `resourceGroupName` to its name, or `resourceGroupStack` to the stack of the resource group project that provisions it. Without either, the project fails.
 * The stack of the vnet project, given by `vnetStack`. The project reads the region of the scale set from its output `location`: there is no setting for the region.
 * The stack of the key vault project, given by `keyVaultStack`.
-* The stack of the swarm leader project, given by `swarmLeaderStack`. The leader must be up: at first boot, it writes the swarm's join tokens to the key vault, as the secrets `swarm-manager-token` and `swarm-worker-token`. The managers read `swarm-manager-token`.
-* The stack of the load balancer project, given by `loadBalancerStack`, with its internal load balancer: `enableInternalLb` set to `true`. Without it, the outputs this project reads don't exist, and the project fails. After enabling it, run `pulumi up` on the load balancer, then on the swarm leader, so that the leader joins the internal load balancer, before running this project.
+* A running swarm. If the original leader is the only node of the swarm, it must be running. See [Joining the swarm](#joining-the-swarm).
+* The join token of the managers, in the key vault, as the secret `swarm-manager-token`. The original leader writes it at first boot.
+* The stack of the load balancer project, given by `loadBalancerStack`, with its internal load balancer: `enableInternalLb` set to `true`. Without it, the outputs this project reads don't exist, and the project fails. After you enable it, run `pulumi up` on the load balancer. If the original leader exists, run `pulumi up` on the swarm leader project. The original leader then joins the internal load balancer. Then run this project.
 * The stacks named in `disks`, if any, such as the stack of the NFS project.
 * A public SSH key for each user in `users`, in the `ssh-keys` folder next to this project's folder. See [Users and groups](#users-and-groups).
-* A [NetBird](https://netbird.io/) setup key, and an SMTP relay to send the virtual machines' email.
+* Optionally, a [NetBird](https://netbird.io/) setup key. See [NetBird](#netbird).
+* An SMTP relay, to send the virtual machines' email.
 * Membership of an Entra group with these permissions:
 
 | To | You need |
@@ -56,8 +58,13 @@ pulumi config set smtpFrom noreply@example.com
 pulumi config set smtpHost smtp.example.com
 pulumi config set smtpUser acme
 pulumi config set --secret smtpPassword
-pulumi config set --secret netbirdSetupKey
 pulumi config set --path 'users[0].name' alice
+```
+
+* Optionally, set the NetBird setup key. See [NetBird](#netbird).
+
+```bash
+pulumi config set --secret netbirdSetupKey
 ```
 
 * Run `pulumi up`
@@ -120,8 +127,8 @@ config:
 | `maxCount` | number | `3` | Maximum number of managers. See [Autoscaling](#autoscaling). |
 | `minCount` | number | `3` | Minimum number of managers, and the number the scale set starts with. See [Autoscaling](#autoscaling). |
 | `name` | string | `<stack>` | Pulumi name of the scale set, and prefix of the names of the other resources. |
-| `netbirdManagementUrl` | string | NetBird's cloud | URL of a self-hosted NetBird management server, such as `https://netbird.example.com`. |
-| `netbirdSetupKey` | string | None | Required. NetBird setup key the virtual machines join the NetBird network with. Set it as a secret. |
+| `netbirdManagementUrl` | string | NetBird's cloud | URL of a self-hosted NetBird management server, such as `https://netbird.example.com`. Only if you set `netbirdSetupKey`. |
+| `netbirdSetupKey` | string | None | Secret. NetBird setup key. The virtual machines use it to join the NetBird network. If you don't set it, the virtual machines don't use NetBird. See [NetBird](#netbird). |
 | `osDiskSizeGb` | number | `30` | Size of each virtual machine's OS disk, in GiB. |
 | `packages` | list of strings | None | Extra apt packages to install on the virtual machines. |
 | `protect` | boolean | `false` | Protect the resources from deletion. |
@@ -136,7 +143,6 @@ config:
 | `sshPort` | number | The `sshPort` output of the vnet's stack | SSH port of the virtual machines. |
 | `swapFile` | string | `/swapfile` | Path of the swap file. |
 | `swapSize` | number | `0` | Size of the swap file, in MB. `0` means no swap. |
-| `swarmLeaderStack` | string | `<organization>/<prefix>-swarm-leader/<stack>` | Reference to the swarm leader's stack, with the default output `privateIp`. |
 | `tags` | map | None | Azure tags put on the scale set and its autoscale setting. |
 | `users` | list of objects | None | Required. Users to create on the virtual machines, each as `{ name, groups }`. See [Users and groups](#users-and-groups). |
 | `vmScaleSetName` | string | `name`, plus a random suffix | Name of the scale set in Azure. Set it to choose the name exactly. |
@@ -166,6 +172,12 @@ Each entry of `groups` creates a Linux group. `ssh: true` lets its members log i
 Setting `groups` replaces all three. Keep a group named `data`: the cloud-init template adds every user to it.
 
 Azure requires an administrator account on each virtual machine. The project creates it as `azureadmin`, with a public SSH key that has no private key, no shell and a locked password: nobody can log in as `azureadmin`.
+
+### NetBird
+
+If you set `netbirdSetupKey`, each virtual machine installs [NetBird](https://netbird.io/) at first boot, and joins the NetBird network with this key. It joins NetBird's cloud, or the self-hosted server in `netbirdManagementUrl`.
+
+If you don't set `netbirdSetupKey`, the virtual machines don't install NetBird. The project ignores `netbirdManagementUrl`.
 
 ### Disks
 
@@ -203,7 +215,7 @@ At first boot, cloud-init sets up each virtual machine:
 * It names the host `<prefix>-manager-<n>`, where `<n>` is the virtual machine's index in the scale set plus 1, on three digits: `<%= projectName.split("-")[0] %>-manager-001`.
 * It sets up SSH on `sshPort`, with key authentication only, for the groups with `ssh: true`.
 * It sets up msmtp to send email through the SMTP relay.
-* It joins the NetBird network with `netbirdSetupKey`, with NetBird's SSH server allowed.
+* If you set `netbirdSetupKey`, it joins the NetBird network with this key, with NetBird's SSH server allowed.
 * It mounts the entries of `disks`, and adds a swap file when `swapSize` is not `0`.
 * It starts a service that sends an email to `alertEmail` whenever the virtual machine opens a new outbound connection.
 * It limits the size of Docker's logs, and starts a timer that prunes Docker's unused containers, images, volumes and build cache every day.
@@ -211,7 +223,13 @@ At first boot, cloud-init sets up each virtual machine:
 
 ## Joining the swarm
 
-Each virtual machine gets an access token for its managed identity, reads the secret `swarm-manager-token` from the key vault with it, and joins the swarm with that token. It joins through the swarm leader's private IP address, on port 2377, and, when that fails, through the internal load balancer's private IP address.
+Each virtual machine joins the swarm in these steps:
+
+1. It gets an access token for its managed identity.
+2. It uses the access token to read the secret `swarm-manager-token` from the key vault.
+3. It joins the swarm with the join token, through the private IP address of the internal load balancer, on port 2377. The internal load balancer sends the request to a running manager.
+
+The managers don't depend on the original leader, or on the stack of the swarm leader project. After the first managers join the swarm, you can destroy the original leader. The swarm then elects one of the managers as its leader.
 
 Leaving the swarm is just as automatic:
 
@@ -222,7 +240,7 @@ Leaving the swarm is just as automatic:
 
 The autoscale setting has a single profile, with no rule: it keeps the scale set at `minCount` managers. `maxCount` is the upper bound of the profile, but no rule ever scales out to it. To change the number of managers, change `minCount`, and `maxCount` if needed, then run `pulumi up`.
 
-A swarm stays available while a majority of its managers is up, so give it an odd number of managers, the leader included.
+A swarm stays available while a majority of its managers is up, so give it an odd number of managers. Include the original leader while it exists.
 
 To remove all the managers for a while, without destroying the scale set, set `minCount` and `maxCount` to `0`, then run `pulumi up`. Each manager leaves the swarm before it is deleted. The scale set, its identity and its role assignment remain.
 

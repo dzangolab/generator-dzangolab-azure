@@ -260,11 +260,29 @@ describe("yo dzangolab-azure:swarm-leader", () => {
         'stackConfig.require("smtpHost")',
         'stackConfig.require("smtpUser")',
         'stackConfig.requireSecret("smtpPassword")',
-        'stackConfig.requireSecret("netbirdSetupKey")',
         'stackConfig.requireObject<UserConfig[]>("users")',
       ]) {
         result.assertFileContent("acme-swarm-leader/config.ts", line);
       }
+    });
+
+    it("reads netbirdSetupKey as optional", async () => {
+      const result = await runDirectly();
+
+      result.assertFileContent("acme-swarm-leader/config.ts", 'stackConfig.getSecret("netbirdSetupKey")');
+    });
+
+    it("installs NetBird only when netbirdSetupKey is set", async () => {
+      const result = await runDirectly();
+
+      result.assertFileContent(
+        "acme-swarm-leader/nunjucks/cloud-init.ubuntu.njx",
+        "{% if netbirdSetupKey %}\n- path: /var/lib/netbird/default.json\n",
+      );
+      result.assertFileContent(
+        "acme-swarm-leader/nunjucks/cloud-init.ubuntu.njx",
+        /{% if netbirdSetupKey %}\n {2}- mkdir -p \/var\/lib\/netbird\n {2}- curl -fsSL https:\/\/pkgs\.netbird\.io\/install\.sh \| sh\n {2}- netbird up [^\n]*\n{% endif %}\n/,
+      );
     });
 
     it("reads resourceGroupName from resourceGroupStack, which has no default, unless it is set, and fails without either", async () => {
@@ -483,9 +501,10 @@ describe("yo dzangolab-azure:swarm-leader", () => {
       result.assertFileContent("acme-swarm-leader/README.md", "| `swapSize` | number | `0` | Size of the swap file, in bytes.");
       result.assertFileContent("acme-swarm-leader/README.md", "| `name` | string | `<stack>` |");
       result.assertFileContent("acme-swarm-leader/README.md", "| `vnetStack` | string | `<organization>/<prefix>-vnet/<stack>` |");
+      result.assertNoFileContent("acme-swarm-leader/README.md", "swarmLeaderStack");
     });
 
-    it("tells the dev which required settings to add, and which projects the stack config refers to", async () => {
+    it("tells the dev which settings to add, and which projects the stack config refers to", async () => {
       const result = await runDirectly();
       const folder = basename(result.cwd);
 

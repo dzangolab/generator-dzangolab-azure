@@ -75,8 +75,6 @@ export const getConfig = async () => {
 
   const [keyVaultId, keyVaultName] = (await getOutputs("keyVaultStack", ["id", "vaultName"], `${prefix}-key-vault`))!;
 
-  const [swarmLeaderIp] = (await getOutputs("swarmLeaderStack", ["privateIp"], `${prefix}-swarm-leader`))!;
-
   let lbBackendPoolId: string;
   let internalLbBackendPoolId: string;
   let internalLbPrivateIp: string;
@@ -90,7 +88,7 @@ export const getConfig = async () => {
   } catch (error) {
     throw new Error(
       `${(error as Error).message}. The load balancer needs its internal load balancer: set enableInternalLb to true, ` +
-        "then run pulumi up on the load balancer, then on the swarm leader",
+        "then run pulumi up on the load balancer, then on the swarm leader if the original leader exists",
     );
   }
 
@@ -156,7 +154,7 @@ export const getConfig = async () => {
     });
   }
 
-  const netbirdSetupKey = stackConfig.require("netbirdSetupKey");
+  const netbirdSetupKey = stackConfig.get("netbirdSetupKey");
   const netbirdManagementUrl = stackConfig.get("netbirdManagementUrl");
 
   function parseNetbirdUrl(url: string): { scheme: string; host: string } {
@@ -228,7 +226,6 @@ export const getConfig = async () => {
         packages,
         smtp: { ...smtp, password },
         hostnamePrefix: prefix,
-        swarmLeaderIp,
         internalLbPrivateIp,
         keyVaultName,
         swapSize,
