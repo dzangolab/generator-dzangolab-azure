@@ -11,7 +11,7 @@ The project creates none of these: they must exist before it runs.
 * node >= 20.0.0
 * [pulumi >= 3](https://www.pulumi.com/docs/install/)
 * The [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli), logged in with `az login`.
-* [direnv](https://direnv.net/), to load `.env` and set the project's own backend.
+* [direnv](https://direnv.net/), to load the environment variables in `.envrc`.
 * The roles of whoever runs the project: see [Running the project](#running-the-project).
 * An Azure resource group, given by `resourceGroupName`. If it does not exist, the project fails before it provisions anything.
 * The passphrase of the project's own secrets: see [The project's own state](#the-projects-own-state).
@@ -19,11 +19,11 @@ The project creates none of these: they must exist before it runs.
 
 ## The project's own state
 
-The project cannot store its state in a backend it provisions. Its state is in a local backend, the folder `.local/` of the project, which is versioned with the rest of the project. `.envrc` points Pulumi to it, by setting `PULUMI_BACKEND_URL` to `file://<project folder>/.local`.
+The project cannot store its state in a backend it provisions. Its state is in a local backend, the folder `.local/` of the project, which is versioned with the rest of the project. `.envrc` sets `PULUMI_BACKEND_URL` to `file://$(pwd)/.local`. direnv expands this value to `file://<project folder>/.local`, so Pulumi uses this folder.
 
 The project depends on no Azure resource for its own state, so it can provision everything a backend needs, storage account included, and whoever runs it needs no data-plane role.
 
-The secrets of the project's own stacks are encrypted with a passphrase, given to Pulumi by `PULUMI_CONFIG_PASSPHRASE` in `.env`. Keep it in a password manager or a secret store shared by whoever runs the project: without it, the secrets of the project's stacks can't be decrypted.
+The secrets of the project's own stacks are encrypted with a passphrase, given to Pulumi by `PULUMI_CONFIG_PASSPHRASE` in `.envrc`. Keep it in a password manager or a secret store shared by whoever runs the project: without it, the secrets of the project's stacks can't be decrypted.
 
 ### Several people running the project
 
@@ -34,17 +34,20 @@ A local backend has no lock shared between copies of the project:
 
 ## Environment variables
 
-Set in `.env`, copied from `.env.example`:
+Copy `.envrc.example` to `.envrc`, and set these variables in `.envrc`:
 
 | Name | Description |
 |------|-------------|
 | `AZURE_SUBSCRIPTION_ID` | **Required.** Azure subscription of the resource group. |
 | `AZURE_TENANT_ID` | **Required.** Entra tenant of the key vaults, and of the groups. |
+| `PULUMI_BACKEND_URL` | `file://$(pwd)/.local`. Don't change it. See [The project's own state](#the-projects-own-state). |
 | `PULUMI_CONFIG_PASSPHRASE` | **Required.** Passphrase of the project's own secrets. See [The project's own state](#the-projects-own-state). |
 
 The project fails if `AZURE_SUBSCRIPTION_ID` or `AZURE_TENANT_ID` is not set.
 
-`PULUMI_BACKEND_URL` is set by `.envrc`, not in `.env`: direnv doesn't expand `$(pwd)` in `.env`.
+The project uses `.envrc`, not `.env`. direnv runs `.envrc` as a Bash script, so `$(pwd)` expands to the project folder. direnv doesn't expand `$(pwd)` in a `.env` file.
+
+`.envrc` contains the passphrase, so Git ignores it. Git keeps `.envrc.example` instead. After each change to `.envrc`, run `direnv allow` again. Until you do, direnv doesn't load the file.
 
 ## Usage
 
@@ -53,8 +56,8 @@ The project fails if `AZURE_SUBSCRIPTION_ID` or `AZURE_TENANT_ID` is not set.
 1. Prepare the project:
 
     ```bash
-    cp .env.example .env
-    # Set AZURE_SUBSCRIPTION_ID, AZURE_TENANT_ID and PULUMI_CONFIG_PASSPHRASE in .env
+    cp .envrc.example .envrc
+    # Set AZURE_SUBSCRIPTION_ID, AZURE_TENANT_ID and PULUMI_CONFIG_PASSPHRASE in .envrc
     direnv allow
     npm install
     az login
@@ -157,7 +160,7 @@ Only the group, and the roles to run this project, are set up by hand: the backe
 
 Every member of the group can then also:
 
-* delete any backend's storage account and key vault, and with them the state of every stack stored in that backend, unless the storage account has a lock they can't remove: see [Protecting the backend](#protecting-the-backend);
+* delete any backend's storage account and key vault, and with them the state of every stack stored in that backend, unless the storage account has a lock they can't remove: see [Locks](#locks);
 * give themselves access to every backend, through Role Based Access Control Administrator.
 
 For a small team whose members already manage all the resources, this is usually acceptable.
@@ -168,9 +171,11 @@ Whoever runs this project is given the roles listed in [Running the project](#ru
 
 For now, the Entra project's `roleAssignments` can give **Storage Blob Data Contributor**, scoped to the backend's container, but not **Key Vault Crypto User**, which is not among its roles.
 
-### Protecting the backend
+### Soft delete
 
 The project turns on [soft delete](https://learn.microsoft.com/azure/storage/blobs/soft-delete-container-overview) for the storage account's containers and blobs, so that a container or a stack's state deleted by mistake can be recovered, for `containerDeleteRetentionDays` and `blobDeleteRetentionDays` days. Soft delete doesn't protect the storage account itself: deleting it deletes the state of every stack stored in the backend, for good.
+
+### Locks
 
 We recommend a `CanNotDelete` [lock](https://learn.microsoft.com/azure/azure-resource-manager/management/lock-resources) on each backend's storage account. Only an Owner or a User Access Administrator can create or remove a lock. There are two ways to set it:
 
@@ -216,7 +221,7 @@ config:
 | `groups` | list of strings | `[]` | Object IDs of the Entra groups whose members can use the generated backend. The groups must already exist. When empty, the project gives no access to the backend: see [Using a backend](#using-a-backend). |
 | `keyDeletionWindow` | number | `30` | Number of days, from 7 to 90, during which Azure keeps the key vault and its key once they are deleted. |
 | `location` | string | `germanywestcentral` | Azure region of the storage account and of the key vault. |
-| `lock` | boolean | `false` | Add a `CanNotDelete` lock to the storage account. When `true`, whoever runs the project needs Owner or User Access Administrator: see [Protecting the backend](#protecting-the-backend). |
+| `lock` | boolean | `false` | Add a `CanNotDelete` lock to the storage account. When `true`, whoever runs the project needs Owner or User Access Administrator: see [Locks](#locks). |
 | `name` | string | `<stack>` | Name of the backend, and prefix of the names of its resources. |
 | `protect` | boolean | `false` | Protect the resources from deletion. |
 | `resourceGroupName` | string | `pulumi-backends` | Resource group where the storage account and the key vault are created. We recommend a resource group of its own, distinct from any resource group provisioned by the generators. |

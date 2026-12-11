@@ -1,0 +1,7 @@
+export AZURE_SUBSCRIPTION_ID=
+export AZURE_TENANT_ID=
+# The project's own state, in .local/, versioned with the project. Don't change it.
+export PULUMI_BACKEND_URL="file://$(pwd)/.local"
+export PULUMI_CONFIG_PASSPHRASE=
+
+mkdir -p .local

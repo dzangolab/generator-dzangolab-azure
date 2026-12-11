@@ -37,7 +37,7 @@ function getEnvironmentVariable(variableName: string): string {
   const value = process.env[variableName];
 
   if (!value) {
-    throw new Error(`${variableName} is not set: set it in .env`);
+    throw new Error(`${variableName} is not set: set it in .envrc`);
   }
 
   return value;
