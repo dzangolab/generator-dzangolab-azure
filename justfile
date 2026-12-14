@@ -1,3 +1,7 @@
+check-projects *args:
+	@printf "\033[0;32m>>> Check the generated projects, with Pulumi's mocks\033[0m\n"
+	node scripts/check-projects.mjs {{args}}
+
 install:
 	@printf "\033[0;32m>>> Installing dependencies\033[0m\n"
 	npm install
