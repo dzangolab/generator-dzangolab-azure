@@ -385,7 +385,9 @@ describe("yo dzangolab-azure:swarm-leader", () => {
     it("reads each user's SSH keys from <name>.pub, <name>@….pub and <name>-….pub in the ssh-keys folder", async () => {
       const result = await runDirectly();
 
-      result.assertFileContent("acme-swarm-leader/config.ts", 'const sshKeysDir = path.resolve(__dirname, "../../../ssh-keys");');
+      // Next to the project's folder, as for the managers and workers: one folder shared by the swarm.
+      result.assertFileContent("acme-swarm-leader/config.ts", 'const sshKeysDir = path.resolve(__dirname, "../ssh-keys");');
+      result.assertFileContent("acme-swarm-leader/config.ts", "throw new Error(`Put the public SSH keys of the users in ${sshKeysDir}`);");
       result.assertFileContent(
         "acme-swarm-leader/config.ts",
         "(file === `${username}.pub` || file.startsWith(`${username}@`) || file.startsWith(`${username}-`)),",

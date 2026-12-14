@@ -132,7 +132,13 @@ export const getConfig = async () => {
         adminHost: "app.netbird.io:443",
       };
 
-  const sshKeysDir = path.resolve(__dirname, "../../../ssh-keys");
+  // The ssh-keys folder is next to the project's folder, shared by the projects of the swarm.
+  const sshKeysDir = path.resolve(__dirname, "../ssh-keys");
+
+  if (!fs.existsSync(sshKeysDir)) {
+    throw new Error(`Put the public SSH keys of the users in ${sshKeysDir}`);
+  }
+
   const users: User[] = stackConfig.requireObject<UserConfig[]>("users").map((user) => ({
     groups: user.groups ?? "admins",
     name: user.name,
