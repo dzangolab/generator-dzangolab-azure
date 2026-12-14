@@ -531,7 +531,9 @@ describe("yo dzangolab-azure, choosing swarm-leader", () => {
     const choices = buildMenuQuestion(MENU_ENTRIES).choices;
     const dockerSeparator = choices.findIndex((choice) => choice.separator === "── Docker ──");
 
-    expect(choices[dockerSeparator + 1]).toEqual({ name: "swarm-leader", value: "swarm-leader" });
+    // The Docker group's order is swarm, then the leader, as in the "Choosing a generator" spec.
+    expect(choices[dockerSeparator + 1]).toEqual({ name: "swarm", value: "swarm" });
+    expect(choices[dockerSeparator + 2]).toEqual({ name: "swarm-leader", value: "swarm-leader" });
   });
 
   it("asks the menu and the common prompts once, and nothing else", async () => {
