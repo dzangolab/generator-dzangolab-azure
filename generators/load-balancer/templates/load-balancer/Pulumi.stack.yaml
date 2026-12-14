@@ -1,5 +1,5 @@
 config:
-  <%= projectName %>:enableInternalLb: "true"
+  <%= projectName %>:enableInternalLb: "<%= enableInternalLb %>"
   <%= projectName %>:name: <%= stackName %>
   <%= projectName %>:protect: "true"
   <%= projectName %>:resourceGroupStack: <%= resourceGroupProjectName %>

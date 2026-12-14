@@ -107,6 +107,21 @@ describe("yo dzangolab-azure:load-balancer", () => {
     );
   });
 
+  it("writes enableInternalLb as given in the option, true or false, without asking it", async () => {
+    for (const [option, written] of [[false, "false"], ["false", "false"], [true, "true"], ["true", "true"]]) {
+      const result = await runDirectly().withOptions({ enableInternalLb: option });
+
+      expect(result.askedQuestions.map((question) => question.name)).toEqual(["projectName", "folderName", "stackName"]);
+      result.assertFileContent("acme-load-balancer/Pulumi.staging.yaml", `  acme-load-balancer:enableInternalLb: "${written}"`);
+    }
+  });
+
+  it("refuses an enableInternalLb option that is neither true nor false", async () => {
+    await expect(runDirectly().withOptions({ enableInternalLb: "no" })).rejects.toThrow(
+      'enableInternalLb must be true or false, not "no"',
+    );
+  });
+
   it("generates into a folder that already exists, and keeps the files already there", async () => {
     const result = await runDirectly().withFiles({ "acme-load-balancer/notes.md": "kept" });
 
