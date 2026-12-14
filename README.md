@@ -14,4 +14,20 @@ npm run lint    # biome lint .
 npm test        # jest
 ```
 
+### Checking the generated projects
+
+`npm test` checks what the generators write. To check that the projects they write work, without Azure:
+
+```bash
+npm run check:projects                    # or: just check-projects
+npm run check:projects -- --dir ../check  # keeps the folder, and its packages for the next run
+```
+
+It generates every Pulumi project (a whole swarm, then entra and the Pulumi backend), installs their packages once, and for each project:
+
+1. type-checks it with `tsc`, against the real Pulumi packages;
+2. runs it with [Pulumi's mocks](https://www.pulumi.com/docs/iac/guides/testing/unit/), which record each resource instead of creating it, and compares the resources and stack outputs with those of its page in the manual.
+
+The expected resources and outputs are in `EXPECTED`, in `scripts/check-projects.mjs`: change them with the manual. The check needs network access for `npm install`, but no Azure account. It can't check what only Azure can: names it refuses, quotas, permissions, or cloud-init on the virtual machines.
+
 Commit messages follow [conventional commits](https://www.conventionalcommits.org), checked by commitlint. Releases go through [Ship.js](https://github.com/algolia/shipjs): `just release`.

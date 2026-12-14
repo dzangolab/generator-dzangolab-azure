@@ -385,7 +385,9 @@ describe("yo dzangolab-azure:swarm-leader", () => {
     it("reads each user's SSH keys from <name>.pub, <name>@….pub and <name>-….pub in the ssh-keys folder", async () => {
       const result = await runDirectly();
 
-      result.assertFileContent("acme-swarm-leader/config.ts", 'const sshKeysDir = path.resolve(__dirname, "../../../ssh-keys");');
+      // Next to the project's folder, as for the managers and workers: one folder shared by the swarm.
+      result.assertFileContent("acme-swarm-leader/config.ts", 'const sshKeysDir = path.resolve(__dirname, "../ssh-keys");');
+      result.assertFileContent("acme-swarm-leader/config.ts", "throw new Error(`Put the public SSH keys of the users in ${sshKeysDir}`);");
       result.assertFileContent(
         "acme-swarm-leader/config.ts",
         "(file === `${username}.pub` || file.startsWith(`${username}@`) || file.startsWith(`${username}-`)),",
@@ -531,7 +533,9 @@ describe("yo dzangolab-azure, choosing swarm-leader", () => {
     const choices = buildMenuQuestion(MENU_ENTRIES).choices;
     const dockerSeparator = choices.findIndex((choice) => choice.separator === "── Docker ──");
 
-    expect(choices[dockerSeparator + 1]).toEqual({ name: "swarm-leader", value: "swarm-leader" });
+    // The Docker group's order is swarm, then the leader, as in the "Choosing a generator" spec.
+    expect(choices[dockerSeparator + 1]).toEqual({ name: "swarm", value: "swarm" });
+    expect(choices[dockerSeparator + 2]).toEqual({ name: "swarm-leader", value: "swarm-leader" });
   });
 
   it("asks the menu and the common prompts once, and nothing else", async () => {

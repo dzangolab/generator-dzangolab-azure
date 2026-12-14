@@ -22,7 +22,7 @@ The project creates none of these. They must exist before it runs:
 * The stack of the key vault project, given by `keyVaultStack`. The project reads the key vault's `id` and `vaultName` from it. The key vault must use Azure role-based access control, as the key vault project's does.
 * The stack of the load balancer project, given by `loadBalancerStack`. The project reads `backendAddressPoolId` from it, and `internalLbBackendAddressPoolId` when the load balancer has an internal one. The leader joins these backend pools, so provision the load balancer before the leader.
 * The stacks named in `disks`, if any, such as those of the disks and NFS projects.
-* The public SSH key of each user in `users`, in the `ssh-keys` folder, three folders above this project. See [Users and SSH keys](#users-and-ssh-keys).
+* The public SSH key of each user in `users`, in the `ssh-keys` folder next to this project's folder. See [Users and SSH keys](#users-and-ssh-keys).
 * Optionally, a [NetBird](https://netbird.io/) setup key. See [NetBird](#netbird).
 * An SMTP relay to send the system's email.
 * Membership of an Entra group with the permissions in [Permissions](#permissions).
@@ -165,7 +165,7 @@ Each entry needs either `id` or `stack`: without both, the project fails. An ent
 
 Each entry of `users` creates an account, with Bash as its shell and no password: its users log in with their SSH keys only.
 
-* `name`: the account's name. Its public SSH keys are read from the files of the `ssh-keys` folder named `<name>.pub`, or starting with `<name>@` or `<name>-`, and ending in `.pub`.
+* `name`: the account's name. Its public SSH keys are read from the files of the `ssh-keys` folder next to this project's folder named `<name>.pub`, or starting with `<name>@` or `<name>-`, and ending in `.pub`.
 * `groups`: the account's groups, comma-separated. Default: `admins`. Every account is also added to the `docker` and `data` groups.
 
 ```yaml

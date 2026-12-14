@@ -9,6 +9,7 @@ import PulumiAzureBackendGenerator from "../pulumi-azure-backend/index.js";
 import ResourceGroupGenerator from "../resource-group/index.js";
 import SecretsGenerator from "../secrets/index.js";
 import StaticIpGenerator from "../static-ip/index.js";
+import SwarmGenerator from "../swarm/index.js";
 import SwarmLeaderGenerator from "../swarm-leader/index.js";
 import VnetGenerator from "../vnet/index.js";
 import WorkersGenerator from "../workers/index.js";
@@ -22,6 +23,13 @@ export const MENU_GROUPS = ["Docker", "Pulumi", "Other"];
 //   project and folder names;
 // - `path` is relative to `generators/app/`, e.g. `../resource-group/index.js`.
 export const MENU_ENTRIES = [
+  {
+    Generator: SwarmGenerator,
+    group: "Docker",
+    name: "swarm",
+    path: "../swarm/index.js",
+    value: "swarm",
+  },
   {
     Generator: SwarmLeaderGenerator,
     group: "Docker",
