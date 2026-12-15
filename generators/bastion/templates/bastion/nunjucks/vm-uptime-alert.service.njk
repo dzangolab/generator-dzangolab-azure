@@ -1,0 +1,6 @@
+[Unit]
+Description=Send email alert when bastion has been running for too long
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/vm-uptime-alert.sh

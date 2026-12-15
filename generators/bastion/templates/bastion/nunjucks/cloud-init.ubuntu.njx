@@ -1,0 +1,71 @@
+#cloud-config
+
+package_update: true
+
+packages:
+  - msmtp
+  - msmtp-mta
+  - mailutils
+
+groups:
+{% for group in groups %}
+  - {{ group.name }}
+{% endfor %}
+
+users:
+{% for user in users %}
+  - name: {{ user.name }}
+    groups: {{ user.groups }}
+    shell: /bin/bash
+    lock_passwd: true
+    ssh_authorized_keys:
+{% for key in user["ssh-keys"] %}
+      - {{ key }}
+{% endfor %}
+{% endfor %}
+
+write_files:
+- path: /etc/ssh/sshd_config.d/10-hardening.conf
+  permissions: '0600'
+  content: |
+{% filter indent(4, true) %}{% include "nunjucks/sshd_config.njk" %}{% endfilter %}
+{% for group in groups %}{% if group.sudo %}
+- path: /etc/sudoers.d/{{ group.name }}
+  permissions: '0440'
+  content: |
+    %{{ group.name }} ALL=(ALL) NOPASSWD:ALL
+{% endif %}{% endfor %}
+- path: /etc/msmtprc
+  permissions: '0600'
+  content: |
+{% filter indent(4, true) %}{% include "nunjucks/msmtprc.njk" %}{% endfilter %}
+- path: /usr/local/bin/monitor-outbound.sh
+  permissions: '0755'
+  content: |
+{% filter indent(4, true) %}{% include "nunjucks/monitor-outbound.sh.njk" %}{% endfilter %}
+- path: /etc/systemd/system/monitor-outbound.service
+  permissions: '0644'
+  content: |
+{% filter indent(4, true) %}{% include "nunjucks/monitor-outbound.service.njk" %}{% endfilter %}
+- path: /usr/local/bin/vm-uptime-alert.sh
+  permissions: '0755'
+  content: |
+{% filter indent(4, true) %}{% include "nunjucks/vm-uptime-alert.sh.njk" %}{% endfilter %}
+- path: /etc/systemd/system/vm-uptime-alert.service
+  permissions: '0644'
+  content: |
+{% filter indent(4, true) %}{% include "nunjucks/vm-uptime-alert.service.njk" %}{% endfilter %}
+- path: /etc/systemd/system/vm-uptime-alert.timer
+  permissions: '0644'
+  content: |
+{% filter indent(4, true) %}{% include "nunjucks/vm-uptime-alert.timer.njk" %}{% endfilter %}
+
+runcmd:
+  - systemctl restart ssh
+  - systemctl daemon-reload
+  - systemctl enable --now monitor-outbound.service
+  - systemctl enable --now vm-uptime-alert.timer
+  - rm -f /etc/ssh/ssh_host_*
+  - ssh-keygen -t ed25519 -f /etc/ssh/ssh_host_ed25519_key -N ""
+  - ssh-keygen -t rsa -b 4096 -f /etc/ssh/ssh_host_rsa_key -N ""
+  - systemctl restart ssh

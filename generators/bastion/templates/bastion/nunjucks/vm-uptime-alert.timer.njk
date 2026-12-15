@@ -1,0 +1,9 @@
+[Unit]
+Description=Alert when bastion has been running for more than 1 hour
+
+[Timer]
+OnBootSec=1h
+OnUnitActiveSec=1h
+
+[Install]
+WantedBy=timers.target
