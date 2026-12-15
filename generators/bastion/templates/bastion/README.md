@@ -187,6 +187,8 @@ The bastion sends both alerts to `alertEmail`:
 
 After Azure creates the virtual machine, the command `<name>-bastion-known-hosts` scans the SSH host keys of the bastion on the SSH port, and adds them to `~/.ssh/known_hosts` on the computer that runs `pulumi up`. It tries up to 30 times, at 10-second intervals. If the bastion doesn't answer, the command fails. When you destroy the stack, the command removes the lines of the bastion from that file.
 
+When Azure replaces the virtual machine, for example after a change of `vmSize`, the command removes the old lines and scans the new host keys.
+
 Other computers don't get the host keys. Their users accept the keys when they first connect.
 
 ## Stack outputs

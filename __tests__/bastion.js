@@ -324,7 +324,16 @@ describe("yo dzangolab-azure:bastion", () => {
       // The public IP address and the network interface, then the virtual machine.
       expect(indexTs.match(/^ {4}options,$/gm)).toHaveLength(2);
       expect(indexTs.match(/^ {6}\.\.\.options,$/gm)).toHaveLength(1);
-      result.assertFileContent("acme-bastion/index.ts", '{ dependsOn: [vm], ignoreChanges: ["triggers"] },');
+      result.assertFileContent("acme-bastion/index.ts", "{ deleteBeforeReplace: true, dependsOn: [vm] },");
+    });
+
+    it("scans the host keys again when the virtual machine is replaced, after it removes the old lines", async () => {
+      const result = await runDirectly();
+      const indexTs = readGenerated(result, "index.ts");
+
+      result.assertFileContent("acme-bastion/index.ts", "triggers: [publicIp.ipAddress, vm.id],");
+      result.assertFileContent("acme-bastion/index.ts", "{ deleteBeforeReplace: true, dependsOn: [vm] },");
+      expect(indexTs).not.toContain('ignoreChanges: ["triggers"]');
     });
 
     it("adds the host keys to ~/.ssh/known_hosts, trying 30 times at 10-second intervals, and removes them on destroy", async () => {

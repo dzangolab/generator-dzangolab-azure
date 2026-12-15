@@ -103,14 +103,16 @@ export = async () => {
   );
 
   // Not protected or retained: it changes only ~/.ssh/known_hosts on the computer that runs pulumi up.
+  // A new VM has new host keys, so a new VM id replaces the command. The old command deletes the old
+  // lines first, as both use the same IP address.
   new local.Command(
     `${config.name}-bastion-known-hosts`,
     {
       create: interpolate`for i in $(seq 1 30); do result=$(ssh-keyscan -p ${config.sshPort} -T 5 ${publicIp.ipAddress} 2>/dev/null); if [ -n "$result" ]; then echo "$result" >> ~/.ssh/known_hosts; exit 0; fi; sleep 10; done; exit 1`,
       delete: interpolate`sed -i -e '/^.*${publicIp.ipAddress}.*/d' ~/.ssh/known_hosts || true`,
-      triggers: [publicIp.ipAddress],
+      triggers: [publicIp.ipAddress, vm.id],
     },
-    { dependsOn: [vm], ignoreChanges: ["triggers"] },
+    { deleteBeforeReplace: true, dependsOn: [vm] },
   );
 
   return {
