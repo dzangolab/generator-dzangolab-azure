@@ -1,7 +1,7 @@
 // Checks the generated Pulumi projects without Azure: no account, no credentials.
 //
-// 1. Generates every Pulumi project: a whole swarm, with managers and workers, then entra and the Pulumi
-//    backend, which the swarm doesn't include.
+// 1. Generates every Pulumi project: a whole swarm, with managers and workers, then the bastion, entra and the
+//    Pulumi backend, which the swarm doesn't include.
 // 2. Installs their packages once, beside them.
 // 3. Type-checks each project with tsc, against the real Pulumi packages.
 // 4. Runs each project with Pulumi's mocks, and compares the resources it declares, and its stack outputs,
@@ -37,6 +37,15 @@ const VM_SETTINGS = {
 
 // For each project: the resources it declares, as type: count, and its stack outputs, as in the manual.
 const EXPECTED = {
+  bastion: {
+    outputs: ["privateIp", "publicIp", "vmId", "vmName"],
+    resources: {
+      "azure-native:compute:VirtualMachine": 1,
+      "azure-native:network:NetworkInterface": 1,
+      "azure-native:network:PublicIPAddress": 1,
+      "command:local:Command": 1,
+    },
+  },
   disks: {
     outputs: ["diskName", "disks"],
     resources: { "azure-native:compute:Disk": 1 },
@@ -158,7 +167,7 @@ const EXPECTED = {
   },
 };
 
-const EXTRA_SETTINGS = { managers: VM_SETTINGS, "swarm-leader": VM_SETTINGS, workers: VM_SETTINGS };
+const EXTRA_SETTINGS = { bastion: VM_SETTINGS, managers: VM_SETTINGS, "swarm-leader": VM_SETTINGS, workers: VM_SETTINGS };
 
 const parseArguments = () => {
   const index = process.argv.indexOf("--dir");
@@ -176,6 +185,7 @@ const parseArguments = () => {
 
 const generate = async (folder) => {
   const { default: SwarmGenerator } = await import(generatorPath("swarm"));
+  const { default: BastionGenerator } = await import(generatorPath("bastion"));
   const { default: EntraGenerator } = await import(generatorPath("entra"));
   const { default: BackendGenerator } = await import(generatorPath("pulumi-azure-backend"));
 
@@ -189,6 +199,12 @@ const generate = async (folder) => {
     projectName: `${PREFIX}-swarm`,
     provisionManagers: "true",
     provisionWorkers: "true",
+    stackName: STACK,
+  });
+
+  await helpers.run(BastionGenerator, { resolved: generatorPath("bastion") }).cd(folder).withOptions({
+    folderName: "azure/bastion",
+    projectName: `${PREFIX}-bastion`,
     stackName: STACK,
   });
 

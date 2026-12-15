@@ -1,4 +1,5 @@
 import AnsibleGenerator from "../ansible/index.js";
+import BastionGenerator from "../bastion/index.js";
 import DisksGenerator from "../disks/index.js";
 import EntraGenerator from "../entra/index.js";
 import KeyVaultGenerator from "../key-vault/index.js";
@@ -64,6 +65,13 @@ export const MENU_ENTRIES = [
     name: "Pulumi azure backend",
     path: "../pulumi-azure-backend/index.js",
     value: "pulumi-azure-backend",
+  },
+  {
+    Generator: BastionGenerator,
+    group: "Other",
+    name: "bastion",
+    path: "../bastion/index.js",
+    value: "bastion",
   },
   {
     Generator: ResourceGroupGenerator,

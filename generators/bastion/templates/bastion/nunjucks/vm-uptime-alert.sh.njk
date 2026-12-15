@@ -1,0 +1,11 @@
+#!/bin/bash
+UPTIME_SECONDS=$(awk '{print int($1)}' /proc/uptime)
+UPTIME_HOURS=$(( UPTIME_SECONDS / 3600 ))
+UPTIME_MINS=$(( (UPTIME_SECONDS % 3600) / 60 ))
+
+{
+    echo "[ALERT] Bastion $(hostname) has been running for ${UPTIME_HOURS}h ${UPTIME_MINS}m."
+    echo ""
+    echo "Uptime: $(uptime -p)"
+    echo "Started: $(uptime -s)"
+} | mail -s "[ALERT] $(hostname): bastion running for ${UPTIME_HOURS}h ${UPTIME_MINS}m" {{ alertEmail }}
