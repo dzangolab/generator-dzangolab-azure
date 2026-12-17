@@ -6,6 +6,28 @@ Built the same way as [generator-dzangolab-iac](https://github.com/dzangolab/gen
 
 The product and engineering documents (features, specs, design, testing plan, implementation plan) live in [productkb-generator-dzangolab-azure](https://github.com/dzangolab/productkb-generator-dzangolab-azure).
 
+## Usage
+
+You need an Azure account, Node.js, [Pulumi](https://www.pulumi.com/docs/iac/download-install/), [Ansible](https://docs.ansible.com/ansible/latest/installation_guide/), [direnv](https://direnv.net/) and [Yeoman](https://yeoman.io/) (`npm i -g yo`).
+
+1. Install the generator. It is not on npm yet, so link it from a clone:
+
+    ```bash
+    git clone https://github.com/dzangolab/generator-dzangolab-azure.git
+    cd generator-dzangolab-azure
+    npm install
+    npm link
+    ```
+
+2. In the parent folder of the project, run a generator, from the list or by name:
+
+    ```bash
+    yo dzangolab-azure
+    yo dzangolab-azure:vnet
+    ```
+
+3. Follow the readme of the generated project. See the [manual](https://github.com/dzangolab/docs-dzangolab-iac-generator/blob/main/docs/Azure/index.md) for each generator's prompts and settings.
+
 ## Development
 
 ```bash
