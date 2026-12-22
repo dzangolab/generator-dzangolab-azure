@@ -42,6 +42,15 @@ export const SWARM_PROJECTS = [
   { Generator: AnsibleGenerator, name: "ansible" },
 ].map((project) => ({ ...project, path: `../${project.name}/index.js` }));
 
+// The names of the backend's resources, from its name, as the backend's config.ts makes their defaults.
+// Storage account and key vault names are global to Azure, and limited to 24 characters.
+export const toBackend = (backendName) => ({
+  containerName: backendName,
+  keyName: `${backendName}-backend-key`,
+  storageAccountName: backendName.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 24),
+  vaultName: backendName.slice(0, 24),
+});
+
 // An answer given as an option, such as `--minCount 3`, skips the prompt's validation, and may be a string.
 const toCount = (answer, validate, message) => {
   const count = answer === "" ? Number.NaN : Number(answer);
@@ -73,6 +82,7 @@ export default class SwarmGenerator extends Generator {
     this.option("projectName", { type: String, desc: "Name of the collection, the title of its readme" });
     this.option("stackName", { type: String, desc: "Pulumi stack every project creates the config for" });
     // Strings, so that "false" stays false: `_optionOrPrompt` turns it into false for a confirm question.
+    this.option("backendName", { type: String, desc: "Name of the Pulumi backend that stores the state of the projects" });
     this.option("provisionManagers", { type: String, desc: "true or false: generate the managers project" });
     this.option("managerCount", { type: Number, desc: "Number of managers, without the original leader" });
     this.option("provisionWorkers", { type: String, desc: "true or false: generate the workers project" });
@@ -84,6 +94,13 @@ export default class SwarmGenerator extends Generator {
   async prompting() {
     const answers = await this._optionOrPrompt([
       ...buildCommonQuestions({ currentFolderName: basename(this.destinationRoot()), generatorName: this.name }),
+      {
+        // A backend is usually named after the group of projects whose state it stores.
+        default: ({ stackName }) => stackName,
+        message: "Name of the Pulumi backend",
+        name: "backendName",
+        validate: (name) => (name?.trim() ? true : "Give the name of the Pulumi backend"),
+      },
       { message: "Provision managers?", name: "provisionManagers", type: "confirm" },
     ]);
 
@@ -102,7 +119,13 @@ export default class SwarmGenerator extends Generator {
       "provisionWorkers",
     );
 
-    this.props = { ...toCommonOptions(answers), managerCount, provisionManagers, provisionWorkers };
+    this.props = {
+      ...toCommonOptions(answers),
+      backendName: answers.backendName,
+      managerCount,
+      provisionManagers,
+      provisionWorkers,
+    };
 
     if (provisionWorkers) {
       // Each question is built once the numbers it depends on are known, as in the workers generator.
@@ -165,7 +188,15 @@ export default class SwarmGenerator extends Generator {
       );
     }
 
+    // The projects of the swarm have no .envrc of their own: direnv loads this one, of their parent folder.
+    // The template has no leading dot, because the repository ignores .env* files.
+    await this.fs.copyTplAsync(this.templatePath("envrc"), this.destinationPath(folderName, ".envrc"), {
+      backendName: this.props.backendName,
+      ...toBackend(this.props.backendName),
+    });
+
     await this.fs.copyTplAsync(this.templatePath("README.md"), this.destinationPath(folderName, "README.md"), {
+      backendName: this.props.backendName,
       currentFolderName,
       projectName,
       projects: projects.map((project) => project.name),

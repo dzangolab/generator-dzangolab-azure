@@ -216,7 +216,7 @@ config:
 |---------|------|---------|-------------|
 | `blobDeleteRetentionDays` | number | `7` | Number of days, from 1 to 365, during which Azure keeps deleted or overwritten blobs, such as a stack's state, before deleting them for good. |
 | `containerDeleteRetentionDays` | number | `7` | Number of days, from 1 to 365, during which Azure keeps a deleted container before deleting it for good. |
-| `containerName` | string | named by Pulumi after `name` | Name of the blob container. |
+| `containerName` | string | `name` | Name of the blob container. If the container of an existing backend has another name, set `containerName` to it: a change of `containerName` replaces the container. |
 | `forceDestroy` | boolean | `false` | Delete the container even when it holds state. When `false`, deleting a backend whose container holds state fails. |
 | `groups` | list of strings | `[]` | Object IDs of the Entra groups whose members can use the generated backend. The groups must already exist. When empty, the project gives no access to the backend: see [Using a backend](#using-a-backend). |
 | `keyDeletionWindow` | number | `30` | Number of days, from 7 to 90, during which Azure keeps the key vault and its key once they are deleted. |

@@ -223,7 +223,7 @@ describe("yo dzangolab-azure:pulumi-azure-backend", () => {
       for (const line of [
         'blobDeleteRetentionDays: getNumberBetween(stackConfig, "blobDeleteRetentionDays", 7, 1, 365),',
         'containerDeleteRetentionDays: getNumberBetween(stackConfig, "containerDeleteRetentionDays", 7, 1, 365),',
-        'containerName: stackConfig.get("containerName"),',
+        'containerName: stackConfig.get("containerName") || name,',
         'forceDestroy: stackConfig.getBoolean("forceDestroy") ?? false,',
         'groups: stackConfig.getObject<string[]>("groups") ?? [],',
         'keyDeletionWindow: getNumberBetween(stackConfig, "keyDeletionWindow", 30, 7, 90),',
@@ -338,7 +338,7 @@ describe("yo dzangolab-azure:pulumi-azure-backend", () => {
       );
     });
 
-    it("creates the container with no public access, named containerName only when it is set", async () => {
+    it("creates the container with no public access, named containerName, whose default is name", async () => {
       const result = await runDirectly();
 
       result.assertFileContent(
@@ -347,7 +347,7 @@ describe("yo dzangolab-azure:pulumi-azure-backend", () => {
           "  const container = new BlobContainer(",
           "    config.name,",
           "    {",
-          "      ...(config.containerName && { containerName: config.containerName }),",
+          "      containerName: config.containerName,",
           "      accountName: storageAccount.name,",
           '      publicAccess: "None",',
         ].join("\n"),
