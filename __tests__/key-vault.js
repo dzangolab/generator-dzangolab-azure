@@ -107,7 +107,7 @@ describe("yo dzangolab-azure:key-vault", () => {
       [
         "config:",
         "  acme-key-vault:adminGroups:",
-        `    - ${basename(result.cwd)}-admins`,
+        `    - ${basename(result.cwd)}`,
         "  acme-key-vault:name: staging",
         '  acme-key-vault:protect: "true"',
         `  acme-key-vault:resourceGroupStack: ${basename(result.cwd)}-resource-group`,
@@ -163,7 +163,7 @@ describe("yo dzangolab-azure:key-vault", () => {
     const result = await runDirectly();
 
     for (const line of [
-      'adminGroups: stackConfig.requireObject<string[]>("adminGroups"),',
+      'adminGroups: stackConfig.getObject<string[]>("adminGroups") ?? [prefix],',
       'adminUsers: stackConfig.getObject<string[]>("adminUsers") ?? [],',
       'enableSoftDelete: stackConfig.getBoolean("enableSoftDelete") ?? true,',
       'name: stackConfig.get("name") || getStack(),',
@@ -177,10 +177,10 @@ describe("yo dzangolab-azure:key-vault", () => {
     }
   });
 
-  it("requires adminGroups, rather than guessing a group from the project's name", async () => {
+  it("takes the prefix of adminGroups' default from the project's name, before its first hyphen", async () => {
     const result = await runDirectly();
 
-    result.assertNoFileContent("acme-key-vault/config.ts", "getProject");
+    result.assertFileContent("acme-key-vault/config.ts", 'const prefix = getProject().split("-")[0];');
   });
 
   it("reads resourceGroupName and location from resourceGroupStack unless both are set, and fails without them", async () => {
@@ -286,7 +286,7 @@ describe("yo dzangolab-azure:key-vault", () => {
     );
     expect([...outputsTable.matchAll(/^\| `(\w+)` \|/gm)].map(([, output]) => output)).toEqual(STACK_OUTPUTS);
 
-    result.assertFileContent("acme-key-vault/README.md", "| `adminGroups` | list of strings | None | **Required.**");
+    result.assertFileContent("acme-key-vault/README.md", "| `adminGroups` | list of strings | `[<prefix>]` |");
     result.assertFileContent("acme-key-vault/README.md", "| `name` | string | `<stack>` |");
     result.assertFileContent("acme-key-vault/README.md", "| `softDeleteRetentionInDays` | number | `30` |");
     result.assertFileContent("acme-key-vault/README.md", "az keyvault purge --name <vaultName>");

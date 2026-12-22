@@ -304,14 +304,18 @@ describe("yo dzangolab-azure:swarm-leader", () => {
       );
     });
 
-    it("requires the references of the vnet, key vault and load balancer stacks, with the manual's default outputs", async () => {
+    it("refers to the vnet, key vault and load balancer stacks by default as <organization>/<prefix>-<project>/<stack>, with the manual's default outputs", async () => {
       const result = await runDirectly();
 
-      result.assertNoFileContent("acme-swarm-leader/config.ts", "getProject");
+      result.assertFileContent(
+        "acme-swarm-leader/config.ts",
+        "const defaultReference = (project: string) => `${getOrganization()}/${prefix}-${project}/${stack}`;",
+      );
+      result.assertFileContent("acme-swarm-leader/config.ts", 'const prefix = getProject().split("-")[0];');
       result.assertFileContent(
         "acme-swarm-leader/config.ts",
         [
-          '  >(stackConfig.require("vnetStack"), [',
+          '  >(stackConfig.get("vnetStack") ?? defaultReference("vnet"), [',
           '    "location",',
           '    "privateNetworkSecurityGroupId",',
           '    "privateSubnetIds",',
@@ -321,12 +325,12 @@ describe("yo dzangolab-azure:swarm-leader", () => {
       );
       result.assertFileContent(
         "acme-swarm-leader/config.ts",
-        ['    stackConfig.require("keyVaultStack"),', '    ["id", "vaultName"],'].join("\n"),
+        ['    stackConfig.get("keyVaultStack") ?? defaultReference("key-vault"),', '    ["id", "vaultName"],'].join("\n"),
       );
       result.assertFileContent(
         "acme-swarm-leader/config.ts",
         [
-          '    stackConfig.require("loadBalancerStack"),',
+          '    stackConfig.get("loadBalancerStack") ?? defaultReference("load-balancer"),',
           '    ["backendAddressPoolId", "internalLbBackendAddressPoolId"],',
           "    1,",
         ].join("\n"),
@@ -501,7 +505,7 @@ describe("yo dzangolab-azure:swarm-leader", () => {
       result.assertFileContent("acme-swarm-leader/README.md", "| `smtpPort` | number | `465` |");
       result.assertFileContent("acme-swarm-leader/README.md", "| `swapSize` | number | `0` | Size of the swap file, in bytes.");
       result.assertFileContent("acme-swarm-leader/README.md", "| `name` | string | `<stack>` |");
-      result.assertFileContent("acme-swarm-leader/README.md", "| `vnetStack` | string | None | **Required.**");
+      result.assertFileContent("acme-swarm-leader/README.md", "| `vnetStack` | string | `<organization>/<prefix>-vnet/<stack>` |");
       result.assertNoFileContent("acme-swarm-leader/README.md", "swarmLeaderStack");
     });
 

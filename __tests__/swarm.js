@@ -162,7 +162,7 @@ describe("yo dzangolab-azure:swarm", () => {
     result.assertFileContent("azure/vnet/Pulumi.staging.yaml", `resourceGroupStack: ${prefix}-resource-group`);
   });
 
-  it("writes every stack reference in full when the current folder's name has a hyphen, as azure-test", async () => {
+  it("writes every stack reference and adminGroups in full when the current folder's name has a hyphen, as azure-test", async () => {
     const parent = mkdtempSync(join(tmpdir(), "swarm-hyphen-"));
     const folder = join(parent, "azure-test");
     const node = ["keyVaultStack: azure-test-key-vault", "loadBalancerStack: azure-test-load-balancer", "vnetStack: azure-test-vnet"];
@@ -172,7 +172,7 @@ describe("yo dzangolab-azure:swarm", () => {
       await runDirectly({ provisionManagers: true, provisionWorkers: true }).cd(folder);
 
       for (const [project, settings] of Object.entries({
-        "key-vault": ["adminGroups:\n    - azure-test-admins"],
+        "key-vault": ["adminGroups:\n    - azure-test\n"],
         "load-balancer": ["staticIpStack: azure-test-static-ip", "vnetStack: azure-test-vnet"],
         managers: node,
         nfs: ["vnetStack: azure-test-vnet"],

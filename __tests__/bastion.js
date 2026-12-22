@@ -236,14 +236,17 @@ describe("yo dzangolab-azure:bastion", () => {
       );
     });
 
-    it("requires the vnet stack's reference, with the manual's default outputs in its order", async () => {
+    it("refers to the vnet stack by default as <organization>/<prefix>-vnet/<stack>, with the manual's default outputs in its order", async () => {
       const result = await runDirectly();
 
-      result.assertNoFileContent("acme-bastion/config.ts", "getProject");
+      result.assertFileContent(
+        "acme-bastion/config.ts",
+        "const defaultReference = (project: string) => `${getOrganization()}/${prefix}-${project}/${stack}`;",
+      );
       result.assertFileContent(
         "acme-bastion/config.ts",
         [
-          '  >(stackConfig.require("vnetStack"), [',
+          '  >(stackConfig.get("vnetStack") ?? defaultReference("vnet"), [',
           '    "location",',
           '    "publicSubnetIds",',
           '    "publicNetworkSecurityGroupId",',
@@ -396,7 +399,7 @@ describe("yo dzangolab-azure:bastion", () => {
 
       result.assertFileContent("acme-bastion/README.md", "| `smtpPort` | number | `465` |");
       result.assertFileContent("acme-bastion/README.md", "| `vmSize` | string | `Standard_F1als_v7` |");
-      result.assertFileContent("acme-bastion/README.md", "| `vnetStack` | string | None | **Required.**");
+      result.assertFileContent("acme-bastion/README.md", "| `vnetStack` | string | `<organization>/<prefix>-vnet/<stack>` |");
     });
 
     it("tells the dev which settings to add, and which project the stack config refers to", async () => {

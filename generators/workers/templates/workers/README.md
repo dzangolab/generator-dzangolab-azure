@@ -80,8 +80,8 @@ pulumi config set --secret netbirdSetupKey <setup key>
 | `imagePublisher` | string | `Canonical` | Publisher of the virtual machines' image. |
 | `imageSku` | string | `server` | SKU of the virtual machines' image. |
 | `imageVersion` | string | `latest` | Version of the virtual machines' image. |
-| `keyVaultStack` | string | None | **Required.** Reference to the key vault's stack, with the default outputs `id` and `vaultName`. |
-| `loadBalancerStack` | string | None | **Required.** Reference to the load balancer's stack, with the default outputs `backendAddressPoolId`, `internalLbBackendAddressPoolId` and `internalLbPrivateIp`. |
+| `keyVaultStack` | string | `<organization>/<prefix>-key-vault/<stack>` | Reference to the key vault's stack, with the default outputs `id` and `vaultName`. |
+| `loadBalancerStack` | string | `<organization>/<prefix>-load-balancer/<stack>` | Reference to the load balancer's stack, with the default outputs `backendAddressPoolId`, `internalLbBackendAddressPoolId` and `internalLbPrivateIp`. |
 | `maxCount` | number | `8` | Maximum number of workers, in the autoscale setting. |
 | `minCount` | number | `3` | Minimum number of workers, in the autoscale setting. |
 | `name` | string | `<stack>` | Pulumi name of the scale set, and prefix of the names of the other resources. |
@@ -105,9 +105,9 @@ pulumi config set --secret netbirdSetupKey <setup key>
 | `users` | list | None | Users to create on each virtual machine, each with `name` and, optionally, `groups`. Required. See [Users and SSH access](#users-and-ssh-access). |
 | `vmScaleSetName` | string | `name`, plus a random suffix | Name of the scale set in Azure. Set it to choose the name exactly. |
 | `vmSize` | string | `Standard_B4ms` | Size of the virtual machines. |
-| `vnetStack` | string | None | **Required.** Reference to the vnet's stack, with the default outputs `location`, `privateNetworkSecurityGroupId`, `privateSubnetIds` and `sshPort`. |
+| `vnetStack` | string | `<organization>/<prefix>-vnet/<stack>` | Reference to the vnet's stack, with the default outputs `location`, `privateNetworkSecurityGroupId`, `privateSubnetIds` and `sshPort`. |
 
-A reference to a stack is `[<organization>/]<project>[/<stack>][:<output>[,<output>]]`. In the host and computer names below, `<prefix>` is this project's name without `-workers`.
+A reference to a stack is `[<organization>/]<project>[/<stack>][:<output>[,<output>]]`. In the defaults of the settings ending in `Stack`, `<prefix>` is the part of this project's name before its first hyphen. `<organization>` and `<stack>` are the organization and stack of this project.
 
 `protect` and `retainOnDelete` apply to every resource.
 

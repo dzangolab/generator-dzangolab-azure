@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 
-import { Config, getOrganization, getStack, StackReference } from "@pulumi/pulumi";
+import { Config, getOrganization, getProject, getStack, StackReference } from "@pulumi/pulumi";
 import type { StackReferenceOutputDetails } from "@pulumi/pulumi";
 import { Environment, FileSystemLoader } from "nunjucks";
 
@@ -26,6 +26,9 @@ export const getConfig = async () => {
   const stackConfig = new Config();
   const stack = getStack();
 
+  const prefix = getProject().split("-")[0];
+  const defaultReference = (project: string) => `${getOrganization()}/${prefix}-${project}/${stack}`;
+
   const resourceGroupName =
     stackConfig.get("resourceGroupName") ??
     (await getOutputs<[string]>(stackConfig.get("resourceGroupStack"), ["resourceGroupName"]))?.[0];
@@ -36,7 +39,7 @@ export const getConfig = async () => {
 
   const [location, publicSubnetIds, publicNetworkSecurityGroupId, vnetSshPort] = await requireOutputs<
     [string, string[], string, number]
-  >(stackConfig.require("vnetStack"), [
+  >(stackConfig.get("vnetStack") ?? defaultReference("vnet"), [
     "location",
     "publicSubnetIds",
     "publicNetworkSecurityGroupId",

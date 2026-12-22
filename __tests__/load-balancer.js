@@ -204,23 +204,23 @@ describe("yo dzangolab-azure:load-balancer", () => {
     );
   });
 
-  it("reads location and the first of privateSubnetIds from vnetStack, which is required", async () => {
+  it("reads location and the first of privateSubnetIds from vnetStack, by default <prefix>-vnet", async () => {
     const result = await runDirectly();
 
-    result.assertNoFileContent("acme-load-balancer/config.ts", "getProject");
+    result.assertFileContent("acme-load-balancer/config.ts", 'const prefix = getProject().split("-")[0];');
     result.assertFileContent(
       "acme-load-balancer/config.ts",
-      '"vnetStack",\n    ["location", "privateSubnetIds"],\n    stackConfig.require("vnetStack")',
+      '"vnetStack",\n    ["location", "privateSubnetIds"],\n    `${prefix}-vnet`',
     );
     result.assertFileContent("acme-load-balancer/config.ts", "privateSubnetId: privateSubnetIds[0],");
   });
 
-  it("reads the static IP's id from staticIpStack, which is required", async () => {
+  it("reads the static IP's id from staticIpStack, by default <prefix>-static-ip", async () => {
     const result = await runDirectly();
 
     result.assertFileContent(
       "acme-load-balancer/config.ts",
-      'const [publicIpId] = (await getOutputs("staticIpStack", ["id"], stackConfig.require("staticIpStack"))) as [string];',
+      'const [publicIpId] = (await getOutputs("staticIpStack", ["id"], `${prefix}-static-ip`)) as [string];',
     );
     result.assertFileContent(
       "acme-load-balancer/config.ts",
@@ -334,8 +334,8 @@ describe("yo dzangolab-azure:load-balancer", () => {
     expect([...outputsTable.matchAll(/^\| `(\w+)` \|/gm)].map(([, output]) => output)).toEqual(STACK_OUTPUTS);
 
     result.assertFileContent("acme-load-balancer/README.md", "| `ports` | list of numbers | `80`, `443` |");
-    result.assertFileContent("acme-load-balancer/README.md", "| `staticIpStack` | string | None | **Required.**");
-    result.assertFileContent("acme-load-balancer/README.md", "| `vnetStack` | string | None | **Required.**");
+    result.assertFileContent("acme-load-balancer/README.md", "| `staticIpStack` | string | `<organization>/<prefix>-static-ip/<stack>` |");
+    result.assertFileContent("acme-load-balancer/README.md", "| `vnetStack` | string | `<organization>/<prefix>-vnet/<stack>` |");
     result.assertFileContent("acme-load-balancer/README.md", "The probe always checks port 80, whatever the value of `ports`.");
     result.assertFileContent("acme-load-balancer/README.md", `refers to the project \`${basename(result.cwd)}-resource-group\``);
   });

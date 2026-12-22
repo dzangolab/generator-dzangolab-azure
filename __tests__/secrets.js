@@ -230,13 +230,16 @@ describe("yo dzangolab-azure:secrets", () => {
     );
   });
 
-  it("reads the vaultName output of keyVaultStack, which is required", async () => {
+  it("reads the vaultName output of keyVaultStack, by default <organization>/<prefix>-key-vault/<stack>", async () => {
     const result = await runDirectly();
 
-    result.assertNoFileContent("acme-secrets/config.ts", "getProject");
     result.assertFileContent(
       "acme-secrets/config.ts",
-      'const [vaultName] = await getOutputs("keyVaultStack", ["vaultName"], stackConfig.require("keyVaultStack"));',
+      'const keyVaultStack = `${getOrganization()}/${getProject().split("-")[0]}-key-vault/${getStack()}`;',
+    );
+    result.assertFileContent(
+      "acme-secrets/config.ts",
+      'const [vaultName] = await getOutputs("keyVaultStack", ["vaultName"], keyVaultStack);',
     );
     result.assertFileContent("acme-secrets/config.ts", "const reference = new Config().get(settingName) ?? defaultReference;");
   });
@@ -327,7 +330,7 @@ describe("yo dzangolab-azure:secrets", () => {
     expect(tableKeys(readme, "### Passwords")).toEqual(PASSWORD_RULES);
     expect(tableKeys(readme, "## Stack outputs")).toEqual(STACK_OUTPUTS);
 
-    result.assertFileContent("acme-secrets/README.md", "| `keyVaultStack` | string | None | **Required.**");
+    result.assertFileContent("acme-secrets/README.md", "| `keyVaultStack` | string | `<organization>/<prefix>-key-vault/<stack>` |");
     result.assertFileContent("acme-secrets/README.md", "| `passwordLength` | number | `36` |");
     result.assertFileContent("acme-secrets/README.md", "pulumi config set --secret --path 'secrets.smtp-password' '<value>'");
     result.assertFileContent("acme-secrets/README.md", "When Yeoman asks to overwrite `Pulumi.staging.yaml`, keep it, or keep its `timestamp`.");

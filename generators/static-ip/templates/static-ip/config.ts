@@ -1,4 +1,4 @@
-import { Config, getOrganization, getStack, StackReference } from "@pulumi/pulumi";
+import { Config, getOrganization, getProject, getStack, StackReference } from "@pulumi/pulumi";
 import type { StackReferenceOutputDetails } from "@pulumi/pulumi";
 
 export const getConfig = async () => {
@@ -11,8 +11,11 @@ export const getConfig = async () => {
     throw new Error("Set resourceGroupName, or resourceGroupStack to the stack of the resource group project");
   }
 
+  // The project's prefix: the part of its name before the first hyphen, as `acme` in `acme-static-ip`.
+  const prefix = getProject().split("-")[0];
+
   return {
-    location: (await getOutputs("vnetStack", ["location"], stackConfig.require("vnetStack")))?.[0],
+    location: (await getOutputs("vnetStack", ["location"], `${prefix}-vnet`))?.[0],
     name: stackConfig.get("name") || getStack(),
     protect: stackConfig.getBoolean("protect"),
     publicIpAddressName: stackConfig.get("publicIpAddressName"),

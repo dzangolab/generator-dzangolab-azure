@@ -87,7 +87,7 @@ To remove all the managers for a while instead, see [Autoscaling](#autoscaling).
 config:
   <%= projectName %>:alertEmail: devops@example.com
   <%= projectName %>:disks:
-    - stack: organization/<%= projectName.replace(/-managers$/, "") %>-nfs/<%= stackName %>
+    - stack: organization/<%= projectName.split("-")[0] %>-nfs/<%= stackName %>
       mountPath: /mnt/nfs
       type: nfs
   <%= projectName %>:maxCount: 3
@@ -122,8 +122,8 @@ config:
 | `imagePublisher` | string | `Canonical` | Publisher of the virtual machines' image. |
 | `imageSku` | string | `server` | SKU of the virtual machines' image. |
 | `imageVersion` | string | `latest` | Version of the virtual machines' image. |
-| `keyVaultStack` | string | None | **Required.** Reference to the key vault's stack, with the default outputs `id` and `vaultName`. |
-| `loadBalancerStack` | string | None | **Required.** Reference to the load balancer's stack, with the default outputs `backendAddressPoolId`, `internalLbBackendAddressPoolId` and `internalLbPrivateIp`. |
+| `keyVaultStack` | string | `<organization>/<prefix>-key-vault/<stack>` | Reference to the key vault's stack, with the default outputs `id` and `vaultName`. |
+| `loadBalancerStack` | string | `<organization>/<prefix>-load-balancer/<stack>` | Reference to the load balancer's stack, with the default outputs `backendAddressPoolId`, `internalLbBackendAddressPoolId` and `internalLbPrivateIp`. |
 | `maxCount` | number | `3` | Maximum number of managers. See [Autoscaling](#autoscaling). |
 | `minCount` | number | `3` | Minimum number of managers, and the number the scale set starts with. See [Autoscaling](#autoscaling). |
 | `name` | string | `<stack>` | Pulumi name of the scale set, and prefix of the names of the other resources. |
@@ -147,7 +147,9 @@ config:
 | `users` | list of objects | None | Required. Users to create on the virtual machines, each as `{ name, groups }`. See [Users and groups](#users-and-groups). |
 | `vmScaleSetName` | string | `name`, plus a random suffix | Name of the scale set in Azure. Set it to choose the name exactly. |
 | `vmSize` | string | `Standard_B4ms` | Size of the virtual machines. |
-| `vnetStack` | string | None | **Required.** Reference to the vnet's stack, with the default outputs `location`, `privateNetworkSecurityGroupId`, `privateSubnetIds` and `sshPort`. |
+| `vnetStack` | string | `<organization>/<prefix>-vnet/<stack>` | Reference to the vnet's stack, with the default outputs `location`, `privateNetworkSecurityGroupId`, `privateSubnetIds` and `sshPort`. |
+
+In the defaults, `<prefix>` is the part of this project's name before its first hyphen, such as `acme` for `acme-managers`. `<organization>` and `<stack>` are the organization and stack of this project.
 
 A reference is `[<organization>/]<project>[/<stack>][:<output>[,<output>]]`. Names after `:` replace the default outputs, in the same order.
 
@@ -210,7 +212,7 @@ The scale set's upgrade policy is manual: a change to the virtual machines' conf
 At first boot, cloud-init sets up each virtual machine:
 
 * It installs Docker, fail2ban and msmtp, upgrades the system's packages, and installs `packages`.
-* It names the host `<prefix>-manager-<n>`, where `<prefix>` is this project's name without `-managers` and `<n>` is the virtual machine's index in the scale set plus 1, on three digits: `<%= projectName.replace(/-managers$/, "") %>-manager-001`.
+* It names the host `<prefix>-manager-<n>`, where `<n>` is the virtual machine's index in the scale set plus 1, on three digits: `<%= projectName.split("-")[0] %>-manager-001`.
 * It sets up SSH on `sshPort`, with key authentication only, for the groups with `ssh: true`.
 * It sets up msmtp to send email through the SMTP relay.
 * If you set `netbirdSetupKey`, it joins the NetBird network with this key, with NetBird's SSH server allowed.

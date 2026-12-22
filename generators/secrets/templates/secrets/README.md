@@ -50,7 +50,7 @@ The stack config sets `protect` and `retainOnDelete` to `true`: set `protect` to
 
 | Setting | Type | Default | Description |
 |---------|------|---------|-------------|
-| `keyVaultStack` | string | None | **Required.** Reference to the key vault's stack, `[<organization>/]<project>[/<stack>][:<output>]`, with the default output `vaultName`. |
+| `keyVaultStack` | string | `<organization>/<prefix>-key-vault/<stack>` | Reference to the key vault's stack, `[<organization>/]<project>[/<stack>][:<output>]`, with the default output `vaultName`. |
 | `passwordLength` | number | `36` | Length of the random passwords, unless a password sets its own `length`. |
 | `passwords` | map | None | The random passwords: the name of each secret, and the rules of its password. Required: use `{}` for no password. |
 | `protect` | boolean | `false` | Protect the resources from deletion. |
@@ -60,6 +60,8 @@ The stack config sets `protect` and `retainOnDelete` to `true`: set `protect` to
 | `secrets` | map, secret | None | The secrets whose values you give: the name of each secret, and its value. |
 | `tags` | map | None | Azure tags put on the secrets. |
 | `timestamp` | string | None | Any value. Changing it generates new values for all the passwords. Required. |
+
+In the default of `keyVaultStack`, `<prefix>` is the part of this project's name before its first hyphen, and `<organization>` and `<stack>` are those of this project.
 
 `protect` and `retainOnDelete` apply to every resource, the random passwords included. Keep both `true`: they keep the secrets, and the values that services already use, if the stack is destroyed by mistake.
 

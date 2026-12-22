@@ -115,7 +115,9 @@ If `protect` is `true`, set it to `false` and run `pulumi up` first.
 | `users` | list of objects | None | **Required.** User accounts to create, each as `{ name, groups }`. See [Users and SSH keys](#users-and-ssh-keys). |
 | `vmName` | string | `name`, plus a random suffix | Name of the virtual machine in Azure. Set it to choose the name exactly. |
 | `vmSize` | string | `Standard_F1als_v7` | Size of the virtual machine: 1 vCPU and 2 GB of memory, enough for a jump host. |
-| `vnetStack` | string | None | **Required.** Reference to the vnet's stack, with the default outputs `location`, `publicSubnetIds`, `publicNetworkSecurityGroupId` and `sshPort`. |
+| `vnetStack` | string | `<organization>/<prefix>-vnet/<stack>` | Reference to the vnet's stack, with the default outputs `location`, `publicSubnetIds`, `publicNetworkSecurityGroupId` and `sshPort`. |
+
+In the defaults, `<prefix>` is the part of this project's name before its first hyphen. `<organization>` and `<stack>` are the organization and stack of this project.
 
 A reference is `[<organization>/]<project>[/<stack>][:<output>[,<output>...]]`. Names after `:` replace the default outputs, in the same order.
 

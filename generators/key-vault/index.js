@@ -17,8 +17,8 @@ export default class KeyVaultGenerator extends PulumiGenerator {
     this.props = {
       ...answers,
       ...toCommonOptions(answers),
-      // The Entra group of the swarm's admins, that the Pulumi backend project creates.
-      adminGroup: `${currentFolderName}-admins`,
+      // The default of adminGroups, [<prefix>], written with the whole prefix: the default stops at its first hyphen.
+      adminGroup: currentFolderName,
       resourceGroupProjectName: `${currentFolderName}-resource-group`,
     };
   }

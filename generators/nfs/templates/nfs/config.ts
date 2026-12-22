@@ -1,8 +1,11 @@
-import { Config, getOrganization, getStack, StackReference } from "@pulumi/pulumi";
+import { Config, getOrganization, getProject, getStack, StackReference } from "@pulumi/pulumi";
 import type { StackReferenceOutputDetails } from "@pulumi/pulumi";
 
 export const getConfig = async () => {
   const stackConfig = new Config();
+
+  // The project's prefix: the part of its name before the first hyphen, as `acme` in `acme-nfs`.
+  const prefix = getProject().split("-")[0];
 
   let resourceGroupName = stackConfig.get("resourceGroupName");
   let location = stackConfig.get("location");
@@ -24,7 +27,7 @@ export const getConfig = async () => {
   const [vnetId, privateSubnetIds] = (await getOutputs<unknown>(
     "vnetStack",
     ["vnetId", "privateSubnetIds"],
-    stackConfig.require("vnetStack")
+    `${prefix}-vnet`
   )) as [string, string[]];
 
   return {

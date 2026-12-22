@@ -44,7 +44,7 @@ pulumi org set-default {your organization}
 pulumi stack init <%= stackName %>
 ```
 
-* Check the settings in `Pulumi.<%= stackName %>.yaml`. `resourceGroupStack` refers to the project `<%= resourceGroupProjectName %>`: change it if your resource group project has another name. `adminGroups` names the group `<%= adminGroup %>`: change it if your admins' group has another name.
+* Check the settings in `Pulumi.<%= stackName %>.yaml`. `resourceGroupStack` refers to the project `<%= resourceGroupProjectName %>`: change it if your resource group project has another name. `adminGroups` names the Entra group `<%= adminGroup %>`: change it if your administrators' group has another name.
 
 * Run `pulumi up`
 
@@ -70,7 +70,7 @@ Purge protection is off, so you can purge a deleted vault at any time.
 
 | Setting | Type | Default | Description |
 |---------|------|---------|-------------|
-| `adminGroups` | list of strings | None | **Required.** Display names of the Entra groups that get the Key Vault Administrator role on the vault. For no group, set it to `[]`. |
+| `adminGroups` | list of strings | `[<prefix>]` | Display names of the Entra groups that get the Key Vault Administrator role on the vault. For no group, set it to `[]`. |
 | `adminUsers` | list of strings | `[]` | User principal names of the users that get the Key Vault Administrator role on the vault. |
 | `enableSoftDelete` | boolean | `true` | If `true`, Azure keeps deleted secrets and the deleted vault for `softDeleteRetentionInDays`, before it purges them. Azure no longer lets a key vault disable soft delete: if you set it to `false`, Azure rejects it. Keep it `true`. |
 | `location` | string | The `location` output of the resource group's stack | Azure region of the vault. |
@@ -82,6 +82,8 @@ Purge protection is off, so you can purge a deleted vault at any time.
 | `softDeleteRetentionInDays` | number | `30` | Number of days that Azure keeps deleted secrets and the deleted vault, from 7 to 90. You can't change it after Azure creates the vault. |
 | `tags` | map | None | Azure tags for the vault. |
 | `vaultName` | string | `name`, plus a random suffix | Name of the vault in Azure. Set it to choose the exact name. |
+
+In the default of `adminGroups`, `<prefix>` is the part of this project's name before its first hyphen, such as `acme` for `acme-key-vault`.
 
 The generated stack config sets `protect` and `retainOnDelete` to `true`. Keep them `true`: the vault holds secrets that you can't create again.
 
@@ -113,4 +115,4 @@ Without `vaultName`, the random suffix makes the name unique. But the suffix is 
 | `uri` | URI of the vault, as `https://<vaultName>.vault.azure.net/`. |
 | `vaultName` | Name of the vault in Azure: the `vaultName` setting, or the name Pulumi gave it. |
 
-The other projects of the swarm read these outputs through their `keyVaultStack` setting.
+The other projects of the swarm read these outputs through their `keyVaultStack` setting. Its default is `<organization>/<prefix>-key-vault/<stack>`: they find this project's stack if their names start with the same prefix as this project's.

@@ -61,7 +61,9 @@ With `protect` set to `true`, `pulumi destroy` fails. With `retainOnDelete` set 
 | `shareName` | string | `nfs` | Name of the file share. It is also part of the path the nodes mount. |
 | `shareQuotaGiB` | number | `100` | Size of the file share, in GiB. Premium file shares start at 100 GiB, and are billed for their size, not for the data they hold. |
 | `tags` | map | None | Azure tags put on the storage account, the private DNS zone, its link to the virtual network, and the private endpoint. |
-| `vnetStack` | string | None | **Required.** Reference to the vnet's stack, `[<organization>/]<project>[/<stack>][:<output>,<output>]`, with the default outputs `vnetId` and `privateSubnetIds`. |
+| `vnetStack` | string | `<organization>/<prefix>-vnet/<stack>` | Reference to the vnet's stack, `[<organization>/]<project>[/<stack>][:<output>,<output>]`, with the default outputs `vnetId` and `privateSubnetIds`. |
+
+In the default of `vnetStack`, `<prefix>` is the part of this project's name before its first hyphen. `<organization>` and `<stack>` are the organization and stack of this project.
 
 The generated stack config sets `protect` and `retainOnDelete` to `true`. They apply to every resource, and keep the share, and the swarm's data, if someone destroys the stack by mistake.
 
