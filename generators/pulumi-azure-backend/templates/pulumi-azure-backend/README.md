@@ -34,16 +34,16 @@ A local backend has no lock shared between copies of the project:
 
 ## Environment variables
 
-Copy `.envrc.example` to `.envrc`, and set these variables in `.envrc`:
+Copy `.envrc.example` to `.envrc`. It sets these variables:
 
 | Name | Description |
 |------|-------------|
-| `AZURE_SUBSCRIPTION_ID` | **Required.** Azure subscription of the resource group. |
-| `AZURE_TENANT_ID` | **Required.** Entra tenant of the key vaults, and of the groups. |
+| `AZURE_SUBSCRIPTION_ID` | **Required.** Azure subscription of the resource group. Defaults to the subscription of the `az login` account. |
+| `AZURE_TENANT_ID` | **Required.** Entra tenant of the key vaults, and of the groups. Defaults to the tenant of the `az login` account. |
 | `PULUMI_BACKEND_URL` | `file://$(pwd)/.local`. Don't change it. See [The project's own state](#the-projects-own-state). |
-| `PULUMI_CONFIG_PASSPHRASE` | **Required.** Passphrase of the project's own secrets. See [The project's own state](#the-projects-own-state). |
+| `PULUMI_CONFIG_PASSPHRASE` | **Required.** Passphrase of the project's own secrets. Uncomment it and set it. If it is not set, Pulumi asks for it. See [The project's own state](#the-projects-own-state). |
 
-The project fails if `AZURE_SUBSCRIPTION_ID` or `AZURE_TENANT_ID` is not set.
+The project fails if `AZURE_SUBSCRIPTION_ID` or `AZURE_TENANT_ID` is not set. If you run `az login` after `direnv allow`, run `direnv reload` to set them.
 
 The project uses `.envrc`, not `.env`. direnv runs `.envrc` as a Bash script, so `$(pwd)` expands to the project folder. direnv doesn't expand `$(pwd)` in a `.env` file.
 
@@ -56,11 +56,11 @@ The project uses `.envrc`, not `.env`. direnv runs `.envrc` as a Bash script, so
 1. Prepare the project:
 
     ```bash
+    az login
     cp .envrc.example .envrc
-    # Set AZURE_SUBSCRIPTION_ID, AZURE_TENANT_ID and PULUMI_CONFIG_PASSPHRASE in .envrc
+    # Uncomment PULUMI_CONFIG_PASSPHRASE in .envrc, and set it
     direnv allow
     npm install
-    az login
     ```
 
 2. Create the stack. Its secrets are encrypted with the passphrase. Its config, `Pulumi.<%= stackName %>.yaml`, is already generated:
