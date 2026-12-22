@@ -35,7 +35,7 @@ pulumi org set-default {your organization}
 pulumi stack init <%= stackName %>
 ```
 
-* Check the settings in `Pulumi.<%= stackName %>.yaml`. `resourceGroupStack` refers to the project `<%= resourceGroupProjectName %>`: change it if your resource group project has another name. `vnetStack` is not in the file: add it if your vnet project is not named `<prefix>-vnet` (see [Settings](#settings)).
+* Check the settings in `Pulumi.<%= stackName %>.yaml`. `resourceGroupStack` refers to the project `<%= resourceGroupProjectName %>`: change it if your resource group project has another name. `vnetStack` refers to the project `<%= vnetProjectName %>`: change it if your vnet project has another name.
 
 * Run `pulumi up`
 
@@ -60,9 +60,7 @@ The address stays in Azure, and stays billed, until you delete it yourself in th
 | `resourceGroupStack` | string | None | Reference to the stack of the resource group, `[<organization>/]<project>[/<stack>][:<output>]`, with the default output `resourceGroupName`. Required if you don't set `resourceGroupName`. |
 | `retainOnDelete` | boolean | `false` | Keep the address in Azure when it is deleted from the stack. |
 | `tags` | map | None | Azure tags for the address. |
-| `vnetStack` | string | `<organization>/<prefix>-vnet/<stack>` | Reference to the stack of the vnet, `[<organization>/]<project>[/<stack>][:<output>]`, with the default output `location`. |
-
-In the default of `vnetStack`, `<prefix>` is the part of the name of this project before its first hyphen. `<organization>` and `<stack>` are the organization and stack of this project.
+| `vnetStack` | string | None | **Required.** Reference to the stack of the vnet, `[<organization>/]<project>[/<stack>][:<output>]`, with the default output `location`. |
 
 The generated stack config sets `protect` and `retainOnDelete` to `true`, because DNS records point to the address. Then, if you destroy the stack by mistake, the address stays.
 
@@ -76,6 +74,6 @@ Azure allocates the address at the first `pulumi up`. The address stays the same
 | `ipAddress` | The IP address. Point the DNS records to it. |
 | `publicIpAddressName` | Name of the address in Azure: the `publicIpAddressName` setting, or the name that Pulumi gave it. |
 
-The load balancer reads `id` through its `staticIpStack` setting. Its default is `<organization>/<prefix>-static-ip/<stack>`, with the organization and stack of the load balancer project.
+The load balancer reads `id` through its `staticIpStack` setting.
 
-The default name of this project is `<folder>-static-ip`. With this name, the load balancer finds its stack if the names of the two projects start with the same prefix.
+The default name of this project is `<folder>-static-ip`, the name that the generated `staticIpStack` of the load balancer refers to.

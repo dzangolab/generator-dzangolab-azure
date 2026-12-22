@@ -47,7 +47,7 @@ pulumi org set-default {your organization}
 pulumi stack init <%= stackName %>
 ```
 
-* Check the settings in `Pulumi.<%= stackName %>.yaml`. `resourceGroupStack` refers to the project `<%= resourceGroupProjectName %>`, and `disks` mounts the NFS share of the project `<%= nfsProjectName %>` at `/mnt/nfs`: change them if your projects have other names, and remove `disks` if you have no NFS share.
+* Check the settings in `Pulumi.<%= stackName %>.yaml`. `resourceGroupStack` refers to the project `<%= resourceGroupProjectName %>`, `vnetStack`, `keyVaultStack` and `loadBalancerStack` to the projects of the same swarm named the same way, and `disks` mounts the NFS share of the project `<%= nfsProjectName %>` at `/mnt/nfs`: change them if your projects have other names, and remove `disks` if you have no NFS share.
 
 * Set the required settings that the generated stack config does not have. List the users, each as `{ name, groups }`, under `users` in `Pulumi.<%= stackName %>.yaml`. Then run:
 
@@ -97,8 +97,8 @@ If `protect` is `true`, set it to `false` and run `pulumi up` first.
 | `imagePublisher` | string | `Canonical` | Publisher of the virtual machine's image. |
 | `imageSku` | string | `server` | SKU of the virtual machine's image. |
 | `imageVersion` | string | `latest` | Version of the virtual machine's image. |
-| `keyVaultStack` | string | `<organization>/<prefix>-key-vault/<stack>` | Reference to the key vault's stack, with the default outputs `id` and `vaultName`. |
-| `loadBalancerStack` | string | `<organization>/<prefix>-load-balancer/<stack>` | Reference to the load balancer's stack, with the default outputs `backendAddressPoolId` and `internalLbBackendAddressPoolId`. |
+| `keyVaultStack` | string | None | **Required.** Reference to the key vault's stack, with the default outputs `id` and `vaultName`. |
+| `loadBalancerStack` | string | None | **Required.** Reference to the load balancer's stack, with the default outputs `backendAddressPoolId` and `internalLbBackendAddressPoolId`. |
 | `name` | string | `<stack>` | Pulumi name of the virtual machine, and prefix of the names of the other resources. |
 | `netbirdManagementUrl` | string | NetBird's cloud | URL of a self-hosted NetBird management server, such as `https://netbird.example.com:443`. Only if you set `netbirdSetupKey`. |
 | `netbirdSetupKey` | string | None | Secret. Setup key that registers the virtual machine with NetBird. If you don't set it, the virtual machine doesn't use NetBird. See [NetBird](#netbird). |
@@ -120,9 +120,7 @@ If `protect` is `true`, set it to `false` and run `pulumi up` first.
 | `users` | list of objects | None | **Required.** User accounts to create, each as `{ name, groups }`. See [Users and SSH keys](#users-and-ssh-keys). |
 | `vmName` | string | `name`, plus a random suffix | Name of the virtual machine in Azure. Set it to choose the name exactly. It is also the virtual machine's computer name. |
 | `vmSize` | string | `Standard_D4as_v6` | Size of the virtual machine. |
-| `vnetStack` | string | `<organization>/<prefix>-vnet/<stack>` | Reference to the vnet's stack, with the default outputs `location`, `privateNetworkSecurityGroupId`, `privateSubnetIds` and `sshPort`. |
-
-In the defaults, `<prefix>` is the part of this project's name before its first hyphen. `<organization>` and `<stack>` are the organization and stack of this project.
+| `vnetStack` | string | None | **Required.** Reference to the vnet's stack, with the default outputs `location`, `privateNetworkSecurityGroupId`, `privateSubnetIds` and `sshPort`. |
 
 A reference is `[<organization>/]<project>[/<stack>][:<output>[,<output>...]]`. Names after `:` replace the default outputs, in the same order.
 

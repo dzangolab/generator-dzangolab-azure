@@ -41,6 +41,8 @@ export default class LoadBalancerGenerator extends PulumiGenerator {
       ...toCommonOptions(answers),
       enableInternalLb: toEnableInternalLb(this.options.enableInternalLb),
       resourceGroupProjectName: `${currentFolderName}-resource-group`,
+      staticIpProjectName: `${currentFolderName}-static-ip`,
+      vnetProjectName: `${currentFolderName}-vnet`,
     };
   }
 

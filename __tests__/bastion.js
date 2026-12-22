@@ -110,7 +110,7 @@ describe("yo dzangolab-azure:bastion", () => {
       }
     });
 
-    it("writes the stack config with no users and no secrets, referring to the resource group project by its default name", async () => {
+    it("writes the stack config with no users and no secrets, referring to the resource group and vnet projects by their default names", async () => {
       const result = await runDirectly();
       const folder = basename(result.cwd);
 
@@ -124,6 +124,7 @@ describe("yo dzangolab-azure:bastion", () => {
           '  acme-bastion:retainOnDelete: "false"',
           "  acme-bastion:tags:",
           "    env: staging",
+          `  acme-bastion:vnetStack: ${folder}-vnet`,
           "",
         ].join("\n"),
       );
@@ -235,17 +236,14 @@ describe("yo dzangolab-azure:bastion", () => {
       );
     });
 
-    it("refers to the vnet stack by default as <organization>/<prefix>-vnet/<stack>, with the manual's default outputs in its order", async () => {
+    it("requires the vnet stack's reference, with the manual's default outputs in its order", async () => {
       const result = await runDirectly();
 
-      result.assertFileContent(
-        "acme-bastion/config.ts",
-        "const defaultReference = (project: string) => `${getOrganization()}/${prefix}-${project}/${stack}`;",
-      );
+      result.assertNoFileContent("acme-bastion/config.ts", "getProject");
       result.assertFileContent(
         "acme-bastion/config.ts",
         [
-          '  >(stackConfig.get("vnetStack") ?? defaultReference("vnet"), [',
+          '  >(stackConfig.require("vnetStack"), [',
           '    "location",',
           '    "publicSubnetIds",',
           '    "publicNetworkSecurityGroupId",',
@@ -398,7 +396,7 @@ describe("yo dzangolab-azure:bastion", () => {
 
       result.assertFileContent("acme-bastion/README.md", "| `smtpPort` | number | `465` |");
       result.assertFileContent("acme-bastion/README.md", "| `vmSize` | string | `Standard_F1als_v7` |");
-      result.assertFileContent("acme-bastion/README.md", "| `vnetStack` | string | `<organization>/<prefix>-vnet/<stack>` |");
+      result.assertFileContent("acme-bastion/README.md", "| `vnetStack` | string | None | **Required.**");
     });
 
     it("tells the dev which settings to add, and which project the stack config refers to", async () => {

@@ -220,6 +220,8 @@ describe("yo dzangolab-azure:workers", () => {
       [
         "config:",
         "  acme-workers:defaultCount: 4",
+        `  acme-workers:keyVaultStack: ${basename(result.cwd)}-key-vault`,
+        `  acme-workers:loadBalancerStack: ${basename(result.cwd)}-load-balancer`,
         "  acme-workers:maxCount: 6",
         "  acme-workers:minCount: 2",
         "  acme-workers:name: staging",
@@ -228,6 +230,7 @@ describe("yo dzangolab-azure:workers", () => {
         '  acme-workers:retainOnDelete: "false"',
         "  acme-workers:tags:",
         "    env: staging",
+        `  acme-workers:vnetStack: ${basename(result.cwd)}-vnet`,
         "",
       ].join("\n"),
     );
@@ -373,15 +376,15 @@ describe("yo dzangolab-azure:workers", () => {
     );
   });
 
-  it("reads the other projects' outputs of the manual, from the default projects named after the prefix", async () => {
+  it("reads the other projects' outputs of the manual, from the stack references, which are required", async () => {
     const result = await runDirectly();
 
-    result.assertFileContent("acme-workers/config.ts", 'const prefix = getProject().split("-")[0];');
+    result.assertFileContent("acme-workers/config.ts", 'const prefix = getProject().replace(/-workers$/, "");');
 
     for (const call of [
-      '"vnetStack",\n    ["location", "privateNetworkSecurityGroupId", "privateSubnetIds", "sshPort"],\n    `${prefix}-vnet`,',
-      'getOutputs("keyVaultStack", ["id", "vaultName"], `${prefix}-key-vault`)',
-      '"loadBalancerStack",\n      ["backendAddressPoolId", "internalLbBackendAddressPoolId", "internalLbPrivateIp"],\n      `${prefix}-load-balancer`,',
+      '"vnetStack",\n    ["location", "privateNetworkSecurityGroupId", "privateSubnetIds", "sshPort"],\n    stackConfig.require("vnetStack"),',
+      'getOutputs("keyVaultStack", ["id", "vaultName"], stackConfig.require("keyVaultStack"))',
+      '"loadBalancerStack",\n      ["backendAddressPoolId", "internalLbBackendAddressPoolId", "internalLbPrivateIp"],\n      stackConfig.require("loadBalancerStack"),',
       'readOutputs(disk.stack!, ["mountPath"])',
       'readOutputs<{ id: string; name: string }[]>(disk.stack!, ["disks"])',
     ]) {
@@ -562,7 +565,7 @@ describe("yo dzangolab-azure:workers", () => {
     result.assertFileContent("acme-workers/README.md", "| `name` | string | `<stack>` |");
     result.assertFileContent("acme-workers/README.md", "| `smtpPort` | number | `465` |");
     result.assertFileContent("acme-workers/README.md", "| `swapSize` | number | `0` | Size of the swap file, in bytes.");
-    result.assertFileContent("acme-workers/README.md", "| `vnetStack` | string | `<organization>/<prefix>-vnet/<stack>` |");
+    result.assertFileContent("acme-workers/README.md", "| `vnetStack` | string | None | **Required.**");
     result.assertFileContent("acme-workers/README.md", `refers to the project \`${basename(result.cwd)}-resource-group\``);
     result.assertNoFileContent("acme-workers/README.md", "swarmLeaderStack");
   });

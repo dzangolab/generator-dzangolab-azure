@@ -99,13 +99,15 @@ describe("yo dzangolab-azure:key-vault", () => {
     result.assertFileContent("key-vault/Pulumi.yaml", `name: ${basename(result.cwd)}-key-vault`);
   });
 
-  it("writes the stack config, protected and retained, referring to the resource group project by its default name", async () => {
+  it("writes the stack config, protected and retained, naming the admins' group and referring to the resource group project by their default names", async () => {
     const result = await runDirectly();
 
     result.assertEqualsFileContent(
       "acme-key-vault/Pulumi.staging.yaml",
       [
         "config:",
+        "  acme-key-vault:adminGroups:",
+        `    - ${basename(result.cwd)}-admins`,
         "  acme-key-vault:name: staging",
         '  acme-key-vault:protect: "true"',
         `  acme-key-vault:resourceGroupStack: ${basename(result.cwd)}-resource-group`,
@@ -161,7 +163,7 @@ describe("yo dzangolab-azure:key-vault", () => {
     const result = await runDirectly();
 
     for (const line of [
-      'adminGroups: stackConfig.getObject<string[]>("adminGroups") ?? [prefix],',
+      'adminGroups: stackConfig.requireObject<string[]>("adminGroups"),',
       'adminUsers: stackConfig.getObject<string[]>("adminUsers") ?? [],',
       'enableSoftDelete: stackConfig.getBoolean("enableSoftDelete") ?? true,',
       'name: stackConfig.get("name") || getStack(),',
@@ -175,10 +177,10 @@ describe("yo dzangolab-azure:key-vault", () => {
     }
   });
 
-  it("takes the prefix of adminGroups' default from the project's name, before its first hyphen", async () => {
+  it("requires adminGroups, rather than guessing a group from the project's name", async () => {
     const result = await runDirectly();
 
-    result.assertFileContent("acme-key-vault/config.ts", 'const prefix = getProject().split("-")[0];');
+    result.assertNoFileContent("acme-key-vault/config.ts", "getProject");
   });
 
   it("reads resourceGroupName and location from resourceGroupStack unless both are set, and fails without them", async () => {
@@ -284,7 +286,7 @@ describe("yo dzangolab-azure:key-vault", () => {
     );
     expect([...outputsTable.matchAll(/^\| `(\w+)` \|/gm)].map(([, output]) => output)).toEqual(STACK_OUTPUTS);
 
-    result.assertFileContent("acme-key-vault/README.md", "| `adminGroups` | list of strings | `[<prefix>]` |");
+    result.assertFileContent("acme-key-vault/README.md", "| `adminGroups` | list of strings | None | **Required.**");
     result.assertFileContent("acme-key-vault/README.md", "| `name` | string | `<stack>` |");
     result.assertFileContent("acme-key-vault/README.md", "| `softDeleteRetentionInDays` | number | `30` |");
     result.assertFileContent("acme-key-vault/README.md", "az keyvault purge --name <vaultName>");

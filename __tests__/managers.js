@@ -180,6 +180,8 @@ describe("yo dzangolab-azure:managers", () => {
       "acme-managers/Pulumi.staging.yaml",
       [
         "config:",
+        `  acme-managers:keyVaultStack: ${basename(result.cwd)}-key-vault`,
+        `  acme-managers:loadBalancerStack: ${basename(result.cwd)}-load-balancer`,
         "  acme-managers:maxCount: 5",
         "  acme-managers:minCount: 5",
         "  acme-managers:name: staging",
@@ -188,6 +190,7 @@ describe("yo dzangolab-azure:managers", () => {
         '  acme-managers:retainOnDelete: "true"',
         "  acme-managers:tags:",
         "    env: staging",
+        `  acme-managers:vnetStack: ${basename(result.cwd)}-vnet`,
         "",
       ].join("\n"),
     );
@@ -328,15 +331,15 @@ describe("yo dzangolab-azure:managers", () => {
     );
   });
 
-  it("reads the other projects' outputs of the manual, from the default projects named after the prefix", async () => {
+  it("reads the other projects' outputs of the manual, from the stack references, which are required", async () => {
     const result = await runDirectly();
 
-    result.assertFileContent("acme-managers/config.ts", 'const prefix = getProject().split("-")[0];');
+    result.assertFileContent("acme-managers/config.ts", 'const prefix = getProject().replace(/-managers$/, "");');
 
     for (const call of [
-      '"vnetStack",\n    ["location", "privateNetworkSecurityGroupId", "privateSubnetIds", "sshPort"],\n    `${prefix}-vnet`,',
-      'getOutputs("keyVaultStack", ["id", "vaultName"], `${prefix}-key-vault`)',
-      '"loadBalancerStack",\n      ["backendAddressPoolId", "internalLbBackendAddressPoolId", "internalLbPrivateIp"],\n      `${prefix}-load-balancer`,',
+      '"vnetStack",\n    ["location", "privateNetworkSecurityGroupId", "privateSubnetIds", "sshPort"],\n    stackConfig.require("vnetStack"),',
+      'getOutputs("keyVaultStack", ["id", "vaultName"], stackConfig.require("keyVaultStack"))',
+      '"loadBalancerStack",\n      ["backendAddressPoolId", "internalLbBackendAddressPoolId", "internalLbPrivateIp"],\n      stackConfig.require("loadBalancerStack"),',
       'readOutputs(disk.stack!, ["mountPath"])',
     ]) {
       result.assertFileContent("acme-managers/config.ts", call);
@@ -391,6 +394,13 @@ describe("yo dzangolab-azure:managers", () => {
 
     result.assertFileContent("acme-managers/config.ts", "either id or stack must be specified");
     result.assertFileContent("acme-managers/config.ts", 'console.warn(`disks: duplicate mount path "${disk.mountPath}" — skipping`);');
+  });
+
+  it("keeps every part of a hyphenated prefix in the host names", async () => {
+    const result = await runDirectly({ folderName: "azure-test-managers", projectName: "azure-test-managers" });
+
+    result.assertFileContent("azure-test-managers/README.md", "azure-test-manager-001");
+    result.assertFileContent("azure-test-managers/README.md", "organization/azure-test-nfs/");
   });
 
   it("names the hosts after the prefix, and renders the template with it", async () => {
@@ -508,7 +518,7 @@ describe("yo dzangolab-azure:managers", () => {
 
     result.assertFileContent("acme-managers/README.md", "| `name` | string | `<stack>` |");
     result.assertFileContent("acme-managers/README.md", "| `smtpPort` | number | `465` |");
-    result.assertFileContent("acme-managers/README.md", "| `vnetStack` | string | `<organization>/<prefix>-vnet/<stack>` |");
+    result.assertFileContent("acme-managers/README.md", "| `vnetStack` | string | None | **Required.**");
     result.assertFileContent("acme-managers/README.md", "acme-manager-001");
     result.assertFileContent("acme-managers/README.md", `refers to the project \`${basename(result.cwd)}-resource-group\``);
     result.assertNoFileContent("acme-managers/README.md", "swarmLeaderStack");

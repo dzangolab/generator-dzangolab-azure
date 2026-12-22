@@ -21,7 +21,7 @@ const repo = fileURLToPath(new URL("..", import.meta.url));
 const generatorPath = (name) => join(repo, "generators", name, "index.js");
 
 const STACK = "staging";
-// The projects find each other's stacks by the prefix of their names, before the first hyphen.
+// The folder the projects are generated in: it prefixes their names, and the stack references the generators write.
 const PREFIX = "acme";
 
 // The settings the generated stack configs leave to the developer, given here so that the projects run.

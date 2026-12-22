@@ -1,4 +1,4 @@
-import { Config, getOrganization, getProject, getStack, output, StackReference } from "@pulumi/pulumi";
+import { Config, getOrganization, getStack, output, StackReference } from "@pulumi/pulumi";
 import type { StackReferenceOutputDetails } from "@pulumi/pulumi";
 
 // See https://www.pulumi.com/registry/packages/random/api-docs/randompassword/#inputs
@@ -27,9 +27,7 @@ export const getConfig = async () => {
     throw new Error("Set resourceGroupName, or resourceGroupStack to the stack of the resource group project");
   }
 
-  // <prefix> is the part of this project's name before its first hyphen.
-  const keyVaultStack = `${getOrganization()}/${getProject().split("-")[0]}-key-vault/${getStack()}`;
-  const [vaultName] = await getOutputs("keyVaultStack", ["vaultName"], keyVaultStack);
+  const [vaultName] = await getOutputs("keyVaultStack", ["vaultName"], stackConfig.require("keyVaultStack"));
 
   const passwords = stackConfig.requireObject<Passwords>("passwords");
   const secretNames = Object.keys(stackConfig.getObject<{ [name: string]: string }>("secrets") ?? {});

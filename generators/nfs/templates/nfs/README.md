@@ -35,7 +35,7 @@ pulumi stack init <%= stackName %>
 * Check the settings in `Pulumi.<%= stackName %>.yaml`:
   * `accountName` is `<%= accountName %>`. It must be unique across all of Azure: change it if it is taken.
   * `resourceGroupStack` refers to the project `<%= resourceGroupProjectName %>`: change it if your resource group project has another name.
-  * Without `vnetStack`, the project reads the stack of the same name in the project `<prefix>-vnet` of the same organization. Set it if your vnet project has another name.
+  * `vnetStack` refers to the project `<%= vnetProjectName %>`: change it if your vnet project has another name.
 
 * Run `pulumi up`
 
@@ -61,9 +61,7 @@ With `protect` set to `true`, `pulumi destroy` fails. With `retainOnDelete` set 
 | `shareName` | string | `nfs` | Name of the file share. It is also part of the path the nodes mount. |
 | `shareQuotaGiB` | number | `100` | Size of the file share, in GiB. Premium file shares start at 100 GiB, and are billed for their size, not for the data they hold. |
 | `tags` | map | None | Azure tags put on the storage account, the private DNS zone, its link to the virtual network, and the private endpoint. |
-| `vnetStack` | string | `<organization>/<prefix>-vnet/<stack>` | Reference to the vnet's stack, `[<organization>/]<project>[/<stack>][:<output>,<output>]`, with the default outputs `vnetId` and `privateSubnetIds`. |
-
-In the default of `vnetStack`, `<prefix>` is the part of this project's name before its first hyphen. `<organization>` and `<stack>` are the organization and stack of this project.
+| `vnetStack` | string | None | **Required.** Reference to the vnet's stack, `[<organization>/]<project>[/<stack>][:<output>,<output>]`, with the default outputs `vnetId` and `privateSubnetIds`. |
 
 The generated stack config sets `protect` and `retainOnDelete` to `true`. They apply to every resource, and keep the share, and the swarm's data, if someone destroys the stack by mistake.
 

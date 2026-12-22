@@ -38,7 +38,7 @@ pulumi org set-default {your organization}
 pulumi stack init <%= stackName %>
 ```
 
-* Check the settings in `Pulumi.<%= stackName %>.yaml`. `resourceGroupStack` refers to the project `<%= resourceGroupProjectName %>`: change it if your resource group project has another name. Set `enableInternalLb` to `false` for a swarm with only a leader.
+* Check the settings in `Pulumi.<%= stackName %>.yaml`. `resourceGroupStack` refers to the project `<%= resourceGroupProjectName %>`: change it if your resource group project has another name. The other settings ending in `Stack` refer to the other projects of the swarm, named the same way: change them if those projects have other names. Set `enableInternalLb` to `false` for a swarm with only a leader.
 
 * Run `pulumi up`. Provision the load balancers before the swarm leader, which reads this project's stack.
 
@@ -60,11 +60,9 @@ pulumi destroy
 | `resourceGroupName` | string | The `resourceGroupName` output of the resource group's stack | Name of the resource group in Azure. If you set it, the project ignores `resourceGroupStack`. |
 | `resourceGroupStack` | string | None | Reference to the resource group's stack, `[<organization>/]<project>[/<stack>][:<output>]`, with the default output `resourceGroupName`. Required if you don't set `resourceGroupName`. |
 | `retainOnDelete` | boolean | `false` | Keep the load balancers in Azure when they are deleted from the stack. |
-| `staticIpStack` | string | `<organization>/<prefix>-static-ip/<stack>` | Reference to the static IP's stack, with the default output `id`. |
+| `staticIpStack` | string | None | **Required.** Reference to the static IP's stack, with the default output `id`. |
 | `tags` | map | None | Azure tags for the load balancers. |
-| `vnetStack` | string | `<organization>/<prefix>-vnet/<stack>` | Reference to the vnet's stack, with the default outputs `location` and `privateSubnetIds`. |
-
-In the defaults, `<prefix>` is the part of this project's name before its first hyphen. `<organization>` and `<stack>` are the organization and stack of this project.
+| `vnetStack` | string | None | **Required.** Reference to the vnet's stack, with the default outputs `location` and `privateSubnetIds`. |
 
 ## Provisioned resources
 

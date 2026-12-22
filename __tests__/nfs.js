@@ -113,6 +113,7 @@ describe("yo dzangolab-azure:nfs", () => {
         '  acme-nfs:shareQuotaGiB: "100"',
         "  acme-nfs:tags:",
         "    env: staging",
+        `  acme-nfs:vnetStack: ${basename(result.cwd)}-vnet`,
         "",
       ].join("\n"),
     );
@@ -196,13 +197,13 @@ describe("yo dzangolab-azure:nfs", () => {
     );
   });
 
-  it("reads vnetId and the first of privateSubnetIds from vnetStack, by default <prefix>-vnet", async () => {
+  it("reads vnetId and the first of privateSubnetIds from vnetStack, which is required", async () => {
     const result = await runDirectly();
 
-    result.assertFileContent("acme-nfs/config.ts", 'const prefix = getProject().split("-")[0];');
+    result.assertNoFileContent("acme-nfs/config.ts", "getProject");
     result.assertFileContent(
       "acme-nfs/config.ts",
-      '"vnetStack",\n    ["vnetId", "privateSubnetIds"],\n    `${prefix}-vnet`',
+      '"vnetStack",\n    ["vnetId", "privateSubnetIds"],\n    stackConfig.require("vnetStack")',
     );
     result.assertFileContent("acme-nfs/config.ts", "privateSubnetId: privateSubnetIds[0],");
     result.assertFileContent("acme-nfs/config.ts", "const reference = new Config().get(settingName) ?? defaultReference;");
@@ -289,7 +290,7 @@ describe("yo dzangolab-azure:nfs", () => {
     expect([...outputsTable.matchAll(/^\| `(\w+)` \|/gm)].map(([, output]) => output)).toEqual(STACK_OUTPUTS);
 
     result.assertFileContent("acme-nfs/README.md", "| `shareQuotaGiB` | number | `100` |");
-    result.assertFileContent("acme-nfs/README.md", "| `vnetStack` | string | `<organization>/<prefix>-vnet/<stack>` |");
+    result.assertFileContent("acme-nfs/README.md", "| `vnetStack` | string | None | **Required.**");
     result.assertFileContent("acme-nfs/README.md", "A `name` with hyphens, such as `acme-staging`, doesn't fit: set `accountName` instead.");
     result.assertFileContent("acme-nfs/README.md", "Two stacks of the project in the same resource group conflict.");
     result.assertFileContent("acme-nfs/README.md", "`accountName` is `acmenfsstaging`.");

@@ -26,6 +26,7 @@ export default class NfsGenerator extends PulumiGenerator {
       ...commonOptions,
       accountName: toAccountName(commonOptions.projectName, commonOptions.stackName),
       resourceGroupProjectName: `${currentFolderName}-resource-group`,
+      vnetProjectName: `${currentFolderName}-vnet`,
     };
   }
 

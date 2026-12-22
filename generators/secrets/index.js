@@ -21,6 +21,7 @@ export default class SecretsGenerator extends PulumiGenerator {
     this.props = {
       ...answers,
       ...toCommonOptions(answers),
+      keyVaultProjectName: `${currentFolderName}-key-vault`,
       resourceGroupProjectName: `${currentFolderName}-resource-group`,
       timestamp: toTimestamp(new Date()),
     };

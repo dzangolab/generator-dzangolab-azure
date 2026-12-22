@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -160,6 +160,36 @@ describe("yo dzangolab-azure:swarm", () => {
       result.assertFileContent(`azure/${project}/Pulumi.yaml`, new RegExp(`^name: ${prefix}-${project}$`, "m"));
     }
     result.assertFileContent("azure/vnet/Pulumi.staging.yaml", `resourceGroupStack: ${prefix}-resource-group`);
+  });
+
+  it("writes every stack reference in full when the current folder's name has a hyphen, as azure-test", async () => {
+    const parent = mkdtempSync(join(tmpdir(), "swarm-hyphen-"));
+    const folder = join(parent, "azure-test");
+    const node = ["keyVaultStack: azure-test-key-vault", "loadBalancerStack: azure-test-load-balancer", "vnetStack: azure-test-vnet"];
+
+    try {
+      mkdirSync(folder);
+      await runDirectly({ provisionManagers: true, provisionWorkers: true }).cd(folder);
+
+      for (const [project, settings] of Object.entries({
+        "key-vault": ["adminGroups:\n    - azure-test-admins"],
+        "load-balancer": ["staticIpStack: azure-test-static-ip", "vnetStack: azure-test-vnet"],
+        managers: node,
+        nfs: ["vnetStack: azure-test-vnet"],
+        secrets: ["keyVaultStack: azure-test-key-vault"],
+        "static-ip": ["vnetStack: azure-test-vnet"],
+        "swarm-leader": node,
+        workers: node,
+      })) {
+        const config = readFileSync(join(folder, "azure", project, "Pulumi.staging.yaml"), "utf8");
+
+        for (const setting of [...settings, "resourceGroupStack: azure-test-resource-group"]) {
+          expect(config).toContain(`  azure-test-${project}:${setting}`);
+        }
+      }
+    } finally {
+      rmSync(parent, { force: true, recursive: true });
+    }
   });
 
   it("turns the internal load balancer on with managers or workers, and off without both", async () => {

@@ -2,7 +2,7 @@ import * as fs from "fs";
 import * as path from "path";
 
 import { getClientConfig } from "@pulumi/azure-native/authorization";
-import { all, Config, getOrganization, getProject, getStack, log, StackReference } from "@pulumi/pulumi";
+import { all, Config, getOrganization, getStack, log, StackReference } from "@pulumi/pulumi";
 import type { StackReferenceOutputDetails } from "@pulumi/pulumi";
 import { Environment, FileSystemLoader } from "nunjucks";
 
@@ -38,9 +38,6 @@ export const getConfig = async () => {
   const stack = getStack();
   const { subscriptionId } = await getClientConfig();
 
-  const prefix = getProject().split("-")[0];
-  const defaultReference = (project: string) => `${getOrganization()}/${prefix}-${project}/${stack}`;
-
   const resourceGroupName =
     stackConfig.get("resourceGroupName") ??
     (await getOutputs<[string]>(stackConfig.get("resourceGroupStack"), ["resourceGroupName"]))?.[0];
@@ -51,7 +48,7 @@ export const getConfig = async () => {
 
   const [location, privateNetworkSecurityGroupId, privateSubnetIds, vnetSshPort] = await requireOutputs<
     [string, string, string[], number]
-  >(stackConfig.get("vnetStack") ?? defaultReference("vnet"), [
+  >(stackConfig.require("vnetStack"), [
     "location",
     "privateNetworkSecurityGroupId",
     "privateSubnetIds",
@@ -59,13 +56,13 @@ export const getConfig = async () => {
   ]);
 
   const [keyVaultId, keyVaultName] = await requireOutputs<[string, string]>(
-    stackConfig.get("keyVaultStack") ?? defaultReference("key-vault"),
+    stackConfig.require("keyVaultStack"),
     ["id", "vaultName"],
   );
 
   // The load balancer has internalLbBackendAddressPoolId only when it has an internal load balancer.
   const loadBalancerBackendAddressPoolIds = await requireOutputs<[string, string | undefined]>(
-    stackConfig.get("loadBalancerStack") ?? defaultReference("load-balancer"),
+    stackConfig.require("loadBalancerStack"),
     ["backendAddressPoolId", "internalLbBackendAddressPoolId"],
     1,
   );

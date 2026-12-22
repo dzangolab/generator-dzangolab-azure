@@ -1,11 +1,8 @@
-import { Config, getOrganization, getProject, getStack, StackReference } from "@pulumi/pulumi";
+import { Config, getOrganization, getStack, StackReference } from "@pulumi/pulumi";
 import type { StackReferenceOutputDetails } from "@pulumi/pulumi";
 
 export const getConfig = async () => {
   const stackConfig = new Config();
-
-  // The project's prefix: the part of its name before the first hyphen, as `acme` in `acme-load-balancer`.
-  const prefix = getProject().split("-")[0];
 
   const resourceGroupName =
     stackConfig.get("resourceGroupName") ?? (await getOutputs("resourceGroupStack", ["resourceGroupName"]))?.[0];
@@ -17,10 +14,10 @@ export const getConfig = async () => {
   const [location, privateSubnetIds] = (await getOutputs<unknown>(
     "vnetStack",
     ["location", "privateSubnetIds"],
-    `${prefix}-vnet`
+    stackConfig.require("vnetStack")
   )) as [string, string[]];
 
-  const [publicIpId] = (await getOutputs("staticIpStack", ["id"], `${prefix}-static-ip`)) as [string];
+  const [publicIpId] = (await getOutputs("staticIpStack", ["id"], stackConfig.require("staticIpStack"))) as [string];
 
   return {
     // Only a swarm with managers or workers needs it: they join the swarm through it.

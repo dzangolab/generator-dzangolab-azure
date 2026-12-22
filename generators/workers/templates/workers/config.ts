@@ -57,7 +57,8 @@ export const getConfig = async () => {
   const stackConfig = new Config();
   const { subscriptionId } = await getClientConfig();
 
-  const prefix = getProject().split("-")[0];
+  // The swarm's prefix, for the host names: the project's name without its own suffix, as `acme` in `acme-workers`.
+  const prefix = getProject().replace(/-workers$/, "");
 
   const minCount = stackConfig.getNumber("minCount") ?? 3;
   const maxCount = stackConfig.getNumber("maxCount") ?? 8;
@@ -80,10 +81,10 @@ export const getConfig = async () => {
   const [location, privateNsgId, privateSubnetIds, sshPortOutput] = (await getOutputs<any>(
     "vnetStack",
     ["location", "privateNetworkSecurityGroupId", "privateSubnetIds", "sshPort"],
-    `${prefix}-vnet`,
+    stackConfig.require("vnetStack"),
   ))!;
 
-  const [keyVaultId, keyVaultName] = (await getOutputs("keyVaultStack", ["id", "vaultName"], `${prefix}-key-vault`))!;
+  const [keyVaultId, keyVaultName] = (await getOutputs("keyVaultStack", ["id", "vaultName"], stackConfig.require("keyVaultStack")))!;
 
   let lbBackendPoolId: string;
   let internalLbBackendPoolId: string;
@@ -93,7 +94,7 @@ export const getConfig = async () => {
     [lbBackendPoolId, internalLbBackendPoolId, internalLbPrivateIp] = (await getOutputs(
       "loadBalancerStack",
       ["backendAddressPoolId", "internalLbBackendAddressPoolId", "internalLbPrivateIp"],
-      `${prefix}-load-balancer`,
+      stackConfig.require("loadBalancerStack"),
     ))!;
   } catch (error) {
     throw new Error(

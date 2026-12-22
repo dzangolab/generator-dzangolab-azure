@@ -1,12 +1,10 @@
 import { getClientConfig } from "@pulumi/azure-native/authorization";
-import { Config, getOrganization, getProject, getStack, StackReference } from "@pulumi/pulumi";
+import { Config, getOrganization, getStack, StackReference } from "@pulumi/pulumi";
 import type { StackReferenceOutputDetails } from "@pulumi/pulumi";
 
 export const getConfig = async () => {
   const stackConfig = new Config();
   const clientConfig = await getClientConfig();
-
-  const prefix = getProject().split("-")[0];
 
   const resourceGroupNameSetting = stackConfig.get("resourceGroupName");
   const locationSetting = stackConfig.get("location");
@@ -26,7 +24,7 @@ export const getConfig = async () => {
   }
 
   return {
-    adminGroups: stackConfig.getObject<string[]>("adminGroups") ?? [prefix],
+    adminGroups: stackConfig.requireObject<string[]>("adminGroups"),
     adminUsers: stackConfig.getObject<string[]>("adminUsers") ?? [],
     enableSoftDelete: stackConfig.getBoolean("enableSoftDelete") ?? true,
     location,

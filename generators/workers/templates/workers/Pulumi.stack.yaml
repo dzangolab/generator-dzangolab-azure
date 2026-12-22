@@ -1,5 +1,7 @@
 config:
   <%= projectName %>:defaultCount: <%= defaultCount %>
+  <%= projectName %>:keyVaultStack: <%= keyVaultProjectName %>
+  <%= projectName %>:loadBalancerStack: <%= loadBalancerProjectName %>
   <%= projectName %>:maxCount: <%= maxCount %>
   <%= projectName %>:minCount: <%= minCount %>
   <%= projectName %>:name: <%= stackName %>
@@ -8,3 +10,4 @@ config:
   <%= projectName %>:retainOnDelete: "false"
   <%= projectName %>:tags:
     env: <%= stackName %>
+  <%= projectName %>:vnetStack: <%= vnetProjectName %>
