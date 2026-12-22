@@ -7,3 +7,4 @@ config:
   <%= projectName %>:shareQuotaGiB: "100"
   <%= projectName %>:tags:
     env: <%= stackName %>
+  <%= projectName %>:vnetStack: <%= vnetProjectName %>

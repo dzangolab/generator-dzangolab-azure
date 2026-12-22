@@ -136,6 +136,7 @@ describe("yo dzangolab-azure:secrets", () => {
       "acme-secrets/Pulumi.staging.yaml",
       [
         "config:",
+        `  acme-secrets:keyVaultStack: ${basename(result.cwd)}-key-vault`,
         "  acme-secrets:passwords:",
         "    traefik-dashboard-password:",
         "      special: false",

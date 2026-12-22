@@ -110,7 +110,7 @@ describe("yo dzangolab-azure:bastion", () => {
       }
     });
 
-    it("writes the stack config with no users and no secrets, referring to the resource group project by its default name", async () => {
+    it("writes the stack config with no users and no secrets, referring to the resource group and vnet projects by their default names", async () => {
       const result = await runDirectly();
       const folder = basename(result.cwd);
 
@@ -124,6 +124,7 @@ describe("yo dzangolab-azure:bastion", () => {
           '  acme-bastion:retainOnDelete: "false"',
           "  acme-bastion:tags:",
           "    env: staging",
+          `  acme-bastion:vnetStack: ${folder}-vnet`,
           "",
         ].join("\n"),
       );

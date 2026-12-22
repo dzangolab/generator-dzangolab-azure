@@ -34,7 +34,7 @@ pulumi org set-default {your organization}
 pulumi stack init <%= stackName %>
 ```
 
-* Check the settings in `Pulumi.<%= stackName %>.yaml`. `resourceGroupStack` refers to the project `<%= resourceGroupProjectName %>`: change it if your resource group project has another name. Add the passwords and the values the stack needs: see [Passwords](#passwords) and [Given values](#given-values).
+* Check the settings in `Pulumi.<%= stackName %>.yaml`. `resourceGroupStack` refers to the project `<%= resourceGroupProjectName %>`: change it if your resource group project has another name. `keyVaultStack` refers to the project `<%= keyVaultProjectName %>`: change it if your key vault project has another name. Add the passwords and the values the stack needs: see [Passwords](#passwords) and [Given values](#given-values).
 
 * Run `pulumi up`
 

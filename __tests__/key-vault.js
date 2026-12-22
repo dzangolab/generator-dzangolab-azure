@@ -99,13 +99,15 @@ describe("yo dzangolab-azure:key-vault", () => {
     result.assertFileContent("key-vault/Pulumi.yaml", `name: ${basename(result.cwd)}-key-vault`);
   });
 
-  it("writes the stack config, protected and retained, referring to the resource group project by its default name", async () => {
+  it("writes the stack config, protected and retained, naming the admins' group and referring to the resource group project by their default names", async () => {
     const result = await runDirectly();
 
     result.assertEqualsFileContent(
       "acme-key-vault/Pulumi.staging.yaml",
       [
         "config:",
+        "  acme-key-vault:adminGroups:",
+        `    - ${basename(result.cwd)}`,
         "  acme-key-vault:name: staging",
         '  acme-key-vault:protect: "true"',
         `  acme-key-vault:resourceGroupStack: ${basename(result.cwd)}-resource-group`,

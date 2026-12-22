@@ -18,6 +18,7 @@ export default class BastionGenerator extends PulumiGenerator {
       ...answers,
       ...toCommonOptions(answers),
       resourceGroupProjectName: `${currentFolderName}-resource-group`,
+      vnetProjectName: `${currentFolderName}-vnet`,
     };
   }
 

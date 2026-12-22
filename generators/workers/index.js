@@ -114,7 +114,10 @@ export default class WorkersGenerator extends PulumiGenerator {
       defaultCount,
       maxCount,
       minCount,
+      keyVaultProjectName: `${currentFolderName}-key-vault`,
+      loadBalancerProjectName: `${currentFolderName}-load-balancer`,
       resourceGroupProjectName: `${currentFolderName}-resource-group`,
+      vnetProjectName: `${currentFolderName}-vnet`,
     };
   }
 

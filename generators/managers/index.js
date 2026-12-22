@@ -53,7 +53,10 @@ export default class ManagersGenerator extends PulumiGenerator {
       ...answers,
       ...toCommonOptions(answers),
       managerCount: Number(answers.managerCount),
+      keyVaultProjectName: `${currentFolderName}-key-vault`,
+      loadBalancerProjectName: `${currentFolderName}-load-balancer`,
       resourceGroupProjectName: `${currentFolderName}-resource-group`,
+      vnetProjectName: `${currentFolderName}-vnet`,
     };
   }
 

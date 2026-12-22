@@ -113,6 +113,7 @@ describe("yo dzangolab-azure:nfs", () => {
         '  acme-nfs:shareQuotaGiB: "100"',
         "  acme-nfs:tags:",
         "    env: staging",
+        `  acme-nfs:vnetStack: ${basename(result.cwd)}-vnet`,
         "",
       ].join("\n"),
     );

@@ -47,7 +47,7 @@ pulumi org set-default {your organization}
 pulumi stack init <%= stackName %>
 ```
 
-* Check the settings in `Pulumi.<%= stackName %>.yaml`. `resourceGroupStack` refers to the project `<%= resourceGroupProjectName %>`, and `disks` mounts the NFS share of the project `<%= nfsProjectName %>` at `/mnt/nfs`: change them if your projects have other names, and remove `disks` if you have no NFS share.
+* Check the settings in `Pulumi.<%= stackName %>.yaml`. `resourceGroupStack` refers to the project `<%= resourceGroupProjectName %>`, `vnetStack`, `keyVaultStack` and `loadBalancerStack` to the projects of the same swarm named the same way, and `disks` mounts the NFS share of the project `<%= nfsProjectName %>` at `/mnt/nfs`: change them if your projects have other names, and remove `disks` if you have no NFS share.
 
 * Set the required settings that the generated stack config does not have. List the users, each as `{ name, groups }`, under `users` in `Pulumi.<%= stackName %>.yaml`. Then run:
 

@@ -1,4 +1,6 @@
 config:
+  <%= projectName %>:adminGroups:
+    - <%= adminGroup %>
   <%= projectName %>:name: <%= stackName %>
   <%= projectName %>:protect: "true"
   <%= projectName %>:resourceGroupStack: <%= resourceGroupProjectName %>

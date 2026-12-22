@@ -17,8 +17,11 @@ export default class SwarmLeaderGenerator extends PulumiGenerator {
     this.props = {
       ...answers,
       ...toCommonOptions(answers),
+      keyVaultProjectName: `${currentFolderName}-key-vault`,
+      loadBalancerProjectName: `${currentFolderName}-load-balancer`,
       nfsProjectName: `${currentFolderName}-nfs`,
       resourceGroupProjectName: `${currentFolderName}-resource-group`,
+      vnetProjectName: `${currentFolderName}-vnet`,
     };
   }
 

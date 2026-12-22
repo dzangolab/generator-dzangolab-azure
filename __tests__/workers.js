@@ -220,6 +220,8 @@ describe("yo dzangolab-azure:workers", () => {
       [
         "config:",
         "  acme-workers:defaultCount: 4",
+        `  acme-workers:keyVaultStack: ${basename(result.cwd)}-key-vault`,
+        `  acme-workers:loadBalancerStack: ${basename(result.cwd)}-load-balancer`,
         "  acme-workers:maxCount: 6",
         "  acme-workers:minCount: 2",
         "  acme-workers:name: staging",
@@ -228,6 +230,7 @@ describe("yo dzangolab-azure:workers", () => {
         '  acme-workers:retainOnDelete: "false"',
         "  acme-workers:tags:",
         "    env: staging",
+        `  acme-workers:vnetStack: ${basename(result.cwd)}-vnet`,
         "",
       ].join("\n"),
     );

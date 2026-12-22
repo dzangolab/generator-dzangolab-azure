@@ -180,6 +180,8 @@ describe("yo dzangolab-azure:managers", () => {
       "acme-managers/Pulumi.staging.yaml",
       [
         "config:",
+        `  acme-managers:keyVaultStack: ${basename(result.cwd)}-key-vault`,
+        `  acme-managers:loadBalancerStack: ${basename(result.cwd)}-load-balancer`,
         "  acme-managers:maxCount: 5",
         "  acme-managers:minCount: 5",
         "  acme-managers:name: staging",
@@ -188,6 +190,7 @@ describe("yo dzangolab-azure:managers", () => {
         '  acme-managers:retainOnDelete: "true"',
         "  acme-managers:tags:",
         "    env: staging",
+        `  acme-managers:vnetStack: ${basename(result.cwd)}-vnet`,
         "",
       ].join("\n"),
     );

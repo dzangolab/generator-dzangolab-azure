@@ -88,7 +88,7 @@ describe("yo dzangolab-azure:load-balancer", () => {
     result.assertFileContent("load-balancer/Pulumi.yaml", `name: ${basename(result.cwd)}-load-balancer`);
   });
 
-  it("writes the stack config of the manual's example, referring to the resource group project by its default name", async () => {
+  it("writes the stack config of the manual's example, referring to the other projects by their default names", async () => {
     const result = await runDirectly();
 
     result.assertEqualsFileContent(
@@ -100,8 +100,10 @@ describe("yo dzangolab-azure:load-balancer", () => {
         '  acme-load-balancer:protect: "true"',
         `  acme-load-balancer:resourceGroupStack: ${basename(result.cwd)}-resource-group`,
         '  acme-load-balancer:retainOnDelete: "true"',
+        `  acme-load-balancer:staticIpStack: ${basename(result.cwd)}-static-ip`,
         "  acme-load-balancer:tags:",
         "    env: staging",
+        `  acme-load-balancer:vnetStack: ${basename(result.cwd)}-vnet`,
         "",
       ].join("\n"),
     );

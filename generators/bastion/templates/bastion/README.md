@@ -41,7 +41,7 @@ pulumi org set-default {your organization}
 pulumi stack init <%= stackName %>
 ```
 
-* Check the settings in `Pulumi.<%= stackName %>.yaml`. `resourceGroupStack` refers to the project `<%= resourceGroupProjectName %>`: change it if your project has another name.
+* Check the settings in `Pulumi.<%= stackName %>.yaml`. `resourceGroupStack` refers to the project `<%= resourceGroupProjectName %>`: change it if your project has another name. `vnetStack` refers to the project `<%= vnetProjectName %>`: change it if your vnet project has another name.
 
 * Set the required settings that the generated stack config does not have. List the users, each as `{ name, groups }`, under `users` in `Pulumi.<%= stackName %>.yaml`. Then run:
 

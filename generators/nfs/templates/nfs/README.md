@@ -35,7 +35,7 @@ pulumi stack init <%= stackName %>
 * Check the settings in `Pulumi.<%= stackName %>.yaml`:
   * `accountName` is `<%= accountName %>`. It must be unique across all of Azure: change it if it is taken.
   * `resourceGroupStack` refers to the project `<%= resourceGroupProjectName %>`: change it if your resource group project has another name.
-  * Without `vnetStack`, the project reads the stack of the same name in the project `<prefix>-vnet` of the same organization. Set it if your vnet project has another name.
+  * `vnetStack` refers to the project `<%= vnetProjectName %>`: change it if your vnet project has another name.
 
 * Run `pulumi up`
 

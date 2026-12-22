@@ -64,7 +64,7 @@ describe("yo dzangolab-azure:static-ip", () => {
     result.assertFileContent("static-ip/Pulumi.yaml", `name: ${basename(result.cwd)}-static-ip`);
   });
 
-  it("writes the stack config, protecting the address and referring to the resource group project by its default name", async () => {
+  it("writes the stack config, protecting the address and referring to the resource group and vnet projects by their default names", async () => {
     const result = await runDirectly();
 
     result.assertEqualsFileContent(
@@ -77,6 +77,7 @@ describe("yo dzangolab-azure:static-ip", () => {
         '  acme-static-ip:retainOnDelete: "true"',
         "  acme-static-ip:tags:",
         "    env: staging",
+        `  acme-static-ip:vnetStack: ${basename(result.cwd)}-vnet`,
         "",
       ].join("\n"),
     );
@@ -208,7 +209,7 @@ describe("yo dzangolab-azure:static-ip", () => {
     result.assertFileContent("acme-static-ip/README.md", "If you change `name` or `publicIpAddressName`, Pulumi replaces the resource, and the address changes.");
     result.assertFileContent("acme-static-ip/README.md", "Membership of an Entra group with one of these roles on the resource group: Contributor, or Network Contributor. The group must exist before you run `pulumi up`.");
     result.assertFileContent("acme-static-ip/README.md", `refers to the project \`${basename(result.cwd)}-resource-group\``);
-    result.assertFileContent("acme-static-ip/README.md", "`vnetStack` is not in the file: add it if your vnet project is not named `<prefix>-vnet`");
+    result.assertFileContent("acme-static-ip/README.md", `\`vnetStack\` refers to the project \`${basename(result.cwd)}-vnet\``);
     result.assertFileContent(
       "acme-static-ip/README.md",
       "1. Set `protect` to `false` in `Pulumi.staging.yaml`.\n2. Run `pulumi up`, so that the stack records the change.\n3. Run `pulumi destroy`.",

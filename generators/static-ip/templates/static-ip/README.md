@@ -35,7 +35,7 @@ pulumi org set-default {your organization}
 pulumi stack init <%= stackName %>
 ```
 
-* Check the settings in `Pulumi.<%= stackName %>.yaml`. `resourceGroupStack` refers to the project `<%= resourceGroupProjectName %>`: change it if your resource group project has another name. `vnetStack` is not in the file: add it if your vnet project is not named `<prefix>-vnet` (see [Settings](#settings)).
+* Check the settings in `Pulumi.<%= stackName %>.yaml`. `resourceGroupStack` refers to the project `<%= resourceGroupProjectName %>`: change it if your resource group project has another name. `vnetStack` refers to the project `<%= vnetProjectName %>`: change it if your vnet project has another name.
 
 * Run `pulumi up`
 

@@ -38,7 +38,7 @@ pulumi org set-default {your organization}
 pulumi stack init <%= stackName %>
 ```
 
-* Check the settings in `Pulumi.<%= stackName %>.yaml`. `resourceGroupStack` refers to the project `<%= resourceGroupProjectName %>`: change it if your resource group project has another name. Set `enableInternalLb` to `false` for a swarm with only a leader.
+* Check the settings in `Pulumi.<%= stackName %>.yaml`. `resourceGroupStack` refers to the project `<%= resourceGroupProjectName %>`: change it if your resource group project has another name. The other settings ending in `Stack` refer to the other projects of the swarm, named the same way: change them if those projects have other names. Set `enableInternalLb` to `false` for a swarm with only a leader.
 
 * Run `pulumi up`. Provision the load balancers before the swarm leader, which reads this project's stack.
 

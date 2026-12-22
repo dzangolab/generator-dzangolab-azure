@@ -5,3 +5,4 @@ config:
   <%= projectName %>:retainOnDelete: "false"
   <%= projectName %>:tags:
     env: <%= stackName %>
+  <%= projectName %>:vnetStack: <%= vnetProjectName %>
