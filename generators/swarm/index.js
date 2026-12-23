@@ -188,9 +188,8 @@ export default class SwarmGenerator extends Generator {
       );
     }
 
-    // The projects of the swarm have no .envrc of their own: direnv loads this one, of their parent folder.
-    // The template has no leading dot, because the repository ignores .env* files.
-    await this.fs.copyTplAsync(this.templatePath("envrc"), this.destinationPath(folderName, ".envrc"), {
+    // The projects of the swarm have no .envrc of their own: direnv loads the one of their parent folder.
+    await this.fs.copyTplAsync(this.templatePath(".envrc.example"), this.destinationPath(folderName, ".envrc.example"), {
       backendName: this.props.backendName,
       ...toBackend(this.props.backendName),
     });

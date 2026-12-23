@@ -212,30 +212,27 @@ describe("yo dzangolab-azure:swarm", () => {
       const result = await runDirectly({ backendName: "azure-test-swarm" });
 
       result.assertEqualsFileContent(
-        "azure/.envrc",
+        "azure/.envrc.example",
         [
-          "# The Pulumi backend azure-test-swarm, that stores the state of the projects of the swarm.",
-          "# Made from the backend's name, with the backend's defaults. If its stack sets storageAccountName,",
-          "# containerName or vaultName, change the values: run `pulumi stack output` in the backend project.",
-          "# No secret: Git keeps this file. Run `direnv allow` once in this folder.",
           "export AZURE_STORAGE_ACCOUNT=azuretestswarm",
           "export PULUMI_BACKEND_URL=azblob://azure-test-swarm",
           "export PULUMI_SECRETS_PROVIDER=azurekeyvault://azure-test-swarm.vault.azure.net/keys/azure-test-swarm-backend-key",
-          "# Use the `az login` account for the key vault. Remove this line to log in with a service principal, such as in CI.",
           "export AZURE_KEYVAULT_AUTH_VIA_CLI=true",
+          "",
+          "export PULUMI_CONFIG_PASSPHRASE=",
           "",
         ].join("\n"),
       );
-      result.assertNoFile(ALL_PROJECTS.map((project) => `azure/${project}/.envrc`));
+      result.assertNoFile(["azure/.envrc", ...ALL_PROJECTS.map((project) => `azure/${project}/.envrc.example`)]);
     });
 
     it("proposes the stack name as the backend's name", async () => {
       const result = await runDirectly({ backendName: undefined });
 
-      result.assertFileContent("azure/.envrc", "export PULUMI_BACKEND_URL=azblob://staging");
+      result.assertFileContent("azure/.envrc.example", "export PULUMI_BACKEND_URL=azblob://staging");
     });
 
-    it("tells, in the readme, to allow .envrc, then to create each stack with the backend's key", async () => {
+    it("tells, in the readme, to copy .envrc.example, then to create each stack with the backend's key", async () => {
       const result = await runDirectly({ backendName: "azure-test-swarm" });
 
       result.assertFileContent("azure/README.md", "made from the name of the Pulumi backend, `azure-test-swarm`");
