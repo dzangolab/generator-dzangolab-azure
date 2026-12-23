@@ -194,6 +194,8 @@ export default class SwarmGenerator extends Generator {
       ...toBackend(this.props.backendName),
     });
 
+    this.fs.copy(this.templatePath(".gitignore"), this.destinationPath(folderName, ".gitignore"));
+
     await this.fs.copyTplAsync(this.templatePath("README.md"), this.destinationPath(folderName, "README.md"), {
       backendName: this.props.backendName,
       currentFolderName,

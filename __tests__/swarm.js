@@ -223,6 +223,7 @@ describe("yo dzangolab-azure:swarm", () => {
           "",
         ].join("\n"),
       );
+      result.assertEqualsFileContent("azure/.gitignore", ".env*\n!.envrc.example\n");
       result.assertNoFile(["azure/.envrc", ...ALL_PROJECTS.map((project) => `azure/${project}/.envrc.example`)]);
     });
 
