@@ -1,6 +1,0 @@
-export AZURE_STORAGE_ACCOUNT=<%= storageAccountName %>
-export PULUMI_BACKEND_URL=azblob://<%= containerName %>
-export PULUMI_SECRETS_PROVIDER=azurekeyvault://<%= vaultName %>.vault.azure.net/keys/<%= keyName %>
-export AZURE_KEYVAULT_AUTH_VIA_CLI=true
-
-export PULUMI_CONFIG_PASSPHRASE=

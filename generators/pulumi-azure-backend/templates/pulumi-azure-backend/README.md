@@ -11,7 +11,7 @@ The project creates none of these: they must exist before it runs.
 * node >= 20.0.0
 * [pulumi >= 3](https://www.pulumi.com/docs/install/)
 * The [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli), logged in with `az login`.
-* [direnv](https://direnv.net/), to load the environment variables in `.envrc`.
+* [direnv](https://direnv.net/), with `load_dotenv` turned on, to load the environment variables in `.env`.
 * The roles of whoever runs the project: see [Running the project](#running-the-project).
 * An Azure resource group, given by `resourceGroupName`. If it does not exist, the project fails before it provisions anything.
 * The passphrase of the project's own secrets: see [The project's own state](#the-projects-own-state).
@@ -19,11 +19,11 @@ The project creates none of these: they must exist before it runs.
 
 ## The project's own state
 
-The project cannot store its state in a backend it provisions. Its state is in a local backend, the folder `.local/` of the project, which is versioned with the rest of the project. `.envrc` sets `PULUMI_BACKEND_URL` to `file://$(pwd)/.local`. direnv expands this value to `file://<project folder>/.local`, so Pulumi uses this folder.
+The project cannot store its state in a backend it provisions. Its state is in a local backend, the folder `.local/` of the project, which is versioned with the rest of the project. `.env` sets `PULUMI_BACKEND_URL` to `file://./.local`. Pulumi resolves this path from the folder where it runs, so run Pulumi in the project folder.
 
 The project depends on no Azure resource for its own state, so it can provision everything a backend needs, storage account included, and whoever runs it needs no data-plane role.
 
-The secrets of the project's own stacks are encrypted with a passphrase, given to Pulumi by `PULUMI_CONFIG_PASSPHRASE` in `.envrc`. Keep it in a password manager or a secret store shared by whoever runs the project: without it, the secrets of the project's stacks can't be decrypted.
+The secrets of the project's own stacks are encrypted with a passphrase, given to Pulumi by `PULUMI_CONFIG_PASSPHRASE` in `.env`. Keep it in a password manager or a secret store shared by whoever runs the project: without it, the secrets of the project's stacks can't be decrypted.
 
 ### Several people running the project
 
@@ -34,20 +34,25 @@ A local backend has no lock shared between copies of the project:
 
 ## Environment variables
 
-Copy `.envrc.example` to `.envrc`. It sets these variables:
+Copy `.env.example` to `.env`. It sets these variables:
 
 | Name | Description |
 |------|-------------|
-| `AZURE_SUBSCRIPTION_ID` | **Required.** Azure subscription of the resource group. Defaults to the subscription of the `az login` account. |
-| `AZURE_TENANT_ID` | **Required.** Entra tenant of the key vaults, and of the groups. Defaults to the tenant of the `az login` account. |
-| `PULUMI_BACKEND_URL` | `file://$(pwd)/.local`. Don't change it. See [The project's own state](#the-projects-own-state). |
-| `PULUMI_CONFIG_PASSPHRASE` | **Required.** Passphrase of the project's own secrets. Uncomment it and set it. If it is not set, Pulumi asks for it. See [The project's own state](#the-projects-own-state). |
+| `AZURE_SUBSCRIPTION_ID` | **Required.** Azure subscription of the resource group. `az account show --query id` gives the one of the `az login` account. |
+| `AZURE_TENANT_ID` | **Required.** Entra tenant of the key vaults, and of the groups. `az account show --query tenantId` gives the one of the `az login` account. |
+| `PULUMI_BACKEND_URL` | `file://./.local`. Don't change it. See [The project's own state](#the-projects-own-state). |
+| `PULUMI_CONFIG_PASSPHRASE` | **Required.** Passphrase of the project's own secrets. Set it. See [The project's own state](#the-projects-own-state). |
 
-The project fails if `AZURE_SUBSCRIPTION_ID` or `AZURE_TENANT_ID` is not set. If you run `az login` after `direnv allow`, run `direnv reload` to set them.
+The project fails if `AZURE_SUBSCRIPTION_ID` or `AZURE_TENANT_ID` is not set.
 
-The project uses `.envrc`, not `.env`. direnv runs `.envrc` as a Bash script, so `$(pwd)` expands to the project folder. direnv doesn't expand `$(pwd)` in a `.env` file.
+direnv loads `.env` only with `load_dotenv` turned on, once, in `~/.config/direnv/direnv.toml`:
 
-`.envrc` contains the passphrase, so Git ignores it. Git keeps `.envrc.example` instead. After each change to `.envrc`, run `direnv allow` again. Until you do, direnv doesn't load the file.
+```toml
+[global]
+load_dotenv = true
+```
+
+`.env` contains the passphrase, so Git ignores it. Git keeps `.env.example` instead. After each change to `.env`, run `direnv allow` again. Until you do, direnv doesn't load the file.
 
 ## Usage
 
@@ -57,8 +62,8 @@ The project uses `.envrc`, not `.env`. direnv runs `.envrc` as a Bash script, so
 
     ```bash
     az login
-    cp .envrc.example .envrc
-    # Uncomment PULUMI_CONFIG_PASSPHRASE in .envrc, and set it
+    cp .env.example .env
+    # Set the variables in .env
     direnv allow
     npm install
     ```

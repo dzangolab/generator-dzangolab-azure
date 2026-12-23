@@ -42,7 +42,14 @@ The `disks` setting of a node names the disks or NFS share that the node mounts.
 
 ## Provisioning the swarm
 
-1. Copy `.envrc.example` to `.envrc`, and check its values: they are made from the name of the Pulumi backend, `<%= backendName %>`. Then run `direnv allow` in this folder. All the projects use this `.envrc`.
+1. Turn on direnv's `load_dotenv`, once, in `~/.config/direnv/direnv.toml`:
+
+    ```toml
+    [global]
+    load_dotenv = true
+    ```
+
+    In each project, copy `.env.example` to `.env`, and check its values: they are made from the name of the Pulumi backend, `<%= backendName %>`. Then run `direnv allow` in the project. Git ignores `.env`.
 2. In each Pulumi project, in the order of [Projects](#projects), create the stack, then run `pulumi up`. For the nodes, use the order in [Order of the nodes](#order-of-the-nodes).
 
     ```bash

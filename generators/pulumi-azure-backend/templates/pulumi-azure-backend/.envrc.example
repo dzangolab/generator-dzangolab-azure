@@ -1,6 +1,0 @@
-export AZURE_SUBSCRIPTION_ID=
-export AZURE_TENANT_ID=$
-export PULUMI_BACKEND_URL="file://$(pwd)/.local"
-export PULUMI_CONFIG_PASSPHRASE=
-
-mkdir -p .local

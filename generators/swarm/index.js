@@ -188,13 +188,13 @@ export default class SwarmGenerator extends Generator {
       );
     }
 
-    // The projects of the swarm have no .envrc of their own: direnv loads the one of their parent folder.
-    await this.fs.copyTplAsync(this.templatePath(".envrc.example"), this.destinationPath(folderName, ".envrc.example"), {
-      backendName: this.props.backendName,
-      ...toBackend(this.props.backendName),
-    });
-
-    this.fs.copy(this.templatePath(".gitignore"), this.destinationPath(folderName, ".gitignore"));
+    for (const { name } of projects) {
+      await this.fs.copyTplAsync(
+        this.templatePath(".env.example"),
+        this.destinationPath(folderName, name, ".env.example"),
+        toBackend(this.props.backendName),
+      );
+    }
 
     await this.fs.copyTplAsync(this.templatePath("README.md"), this.destinationPath(folderName, "README.md"), {
       backendName: this.props.backendName,

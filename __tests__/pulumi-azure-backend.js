@@ -26,8 +26,9 @@ const runDirectly = (overrides = {}) =>
   helpers.run(PulumiAzureBackendGenerator, { resolved: backendPath }).withAnswers({ ...answers, ...overrides });
 
 const GENERATED_FILES = [
-  ".envrc.example",
+  ".env.example",
   ".gitignore",
+  ".local/.gitkeep",
   "config.ts",
   "index.ts",
   "package.json",
@@ -183,34 +184,21 @@ describe("yo dzangolab-azure:pulumi-azure-backend", () => {
   });
 
   describe("the project's own state", () => {
-    it("keeps it in .local/, which is versioned, while .envrc, which holds the passphrase, is not", async () => {
+    it("keeps it in .local/, which is versioned, while .env, which holds the passphrase, is not", async () => {
       const result = await runDirectly();
 
-      result.assertFileContent(`${FOLDER}/.envrc.example`, 'export PULUMI_BACKEND_URL="file://$(pwd)/.local"');
+      result.assertFileContent(`${FOLDER}/.env.example`, /^PULUMI_BACKEND_URL=file:\/\/\.\/\.local$/m);
+      result.assertFile(`${FOLDER}/.local/.gitkeep`);
       result.assertFileContent(`${FOLDER}/.gitignore`, /^\.env\*$/m);
-      result.assertFileContent(`${FOLDER}/.gitignore`, /^!\.envrc\.example$/m);
+      result.assertFileContent(`${FOLDER}/.gitignore`, /^!\.env\.example$/m);
       result.assertNoFileContent(`${FOLDER}/.gitignore`, ".local");
-      result.assertNoFile([`${FOLDER}/.env.example`, `${FOLDER}/.envrc`]);
+      result.assertNoFile([`${FOLDER}/.envrc.example`, `${FOLDER}/.envrc`, `${FOLDER}/.env`]);
     });
 
-    it("defaults the subscription and tenant to the az login account, and never exports an empty passphrase", async () => {
-      const result = await runDirectly();
-      const envrc = readGenerated(result, ".envrc.example");
-
-      expect(envrc).toContain(
-        "export AZURE_SUBSCRIPTION_ID=${AZURE_SUBSCRIPTION_ID:-$(az account show --query id --output tsv 2>/dev/null)}",
-      );
-      expect(envrc).toContain(
-        "export AZURE_TENANT_ID=${AZURE_TENANT_ID:-$(az account show --query tenantId --output tsv 2>/dev/null)}",
-      );
-      expect(envrc).toMatch(/^# export PULUMI_CONFIG_PASSPHRASE=$/m);
-      expect(envrc).not.toMatch(/^export PULUMI_CONFIG_PASSPHRASE=/m);
-    });
-
-    it("lists the manual's environment variables in .envrc.example", async () => {
+    it("lists the manual's environment variables in .env.example", async () => {
       const result = await runDirectly();
 
-      expect([...readGenerated(result, ".envrc.example").matchAll(/^(?:# )?export (\w+)=/gm)].map(([, name]) => name)).toEqual(
+      expect([...readGenerated(result, ".env.example").matchAll(/^(\w+)=/gm)].map(([, name]) => name)).toEqual(
         ENVIRONMENT_VARIABLES,
       );
     });
@@ -266,7 +254,7 @@ describe("yo dzangolab-azure:pulumi-azure-backend", () => {
 
       result.assertFileContent(`${FOLDER}/config.ts`, 'subscriptionId: getEnvironmentVariable("AZURE_SUBSCRIPTION_ID"),');
       result.assertFileContent(`${FOLDER}/config.ts`, 'tenantId: getEnvironmentVariable("AZURE_TENANT_ID"),');
-      result.assertFileContent(`${FOLDER}/config.ts`, "throw new Error(`${variableName} is not set: run az login, then direnv reload, or set it in .envrc`);");
+      result.assertFileContent(`${FOLDER}/config.ts`, "throw new Error(`${variableName} is not set: set it in .env, then run direnv reload`);");
     });
 
     it("refuses retention periods outside the manual's ranges", async () => {

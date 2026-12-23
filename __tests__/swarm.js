@@ -194,7 +194,7 @@ describe("yo dzangolab-azure:swarm", () => {
     }
   });
 
-  describe(".envrc", () => {
+  describe(".env.example", () => {
     it("makes the backend's names as the backend's defaults do, with the 24-character limits", () => {
       expect(toBackend("azure-test-swarm")).toEqual({
         containerName: "azure-test-swarm",
@@ -208,32 +208,33 @@ describe("yo dzangolab-azure:swarm", () => {
       });
     });
 
-    it("writes the backend's variables at the top of the swarm's folder, and none in the projects", async () => {
+    it("writes the backend's variables in .env.example in each project, and none at the top of the swarm's folder", async () => {
       const result = await runDirectly({ backendName: "azure-test-swarm" });
 
-      result.assertEqualsFileContent(
-        "azure/.envrc.example",
-        [
-          "export AZURE_STORAGE_ACCOUNT=azuretestswarm",
-          "export PULUMI_BACKEND_URL=azblob://azure-test-swarm",
-          "export PULUMI_SECRETS_PROVIDER=azurekeyvault://azure-test-swarm.vault.azure.net/keys/azure-test-swarm-backend-key",
-          "export AZURE_KEYVAULT_AUTH_VIA_CLI=true",
-          "",
-          "export PULUMI_CONFIG_PASSPHRASE=",
-          "",
-        ].join("\n"),
-      );
-      result.assertEqualsFileContent("azure/.gitignore", ".env*\n!.envrc.example\n");
-      result.assertNoFile(["azure/.envrc", ...ALL_PROJECTS.map((project) => `azure/${project}/.envrc.example`)]);
+      for (const project of ALL_PROJECTS) {
+        result.assertEqualsFileContent(
+          `azure/${project}/.env.example`,
+          [
+            "AZURE_STORAGE_ACCOUNT=azuretestswarm",
+            "PULUMI_BACKEND_URL=azblob://azure-test-swarm",
+            "PULUMI_SECRETS_PROVIDER=azurekeyvault://azure-test-swarm.vault.azure.net/keys/azure-test-swarm-backend-key",
+            "AZURE_KEYVAULT_AUTH_VIA_CLI=true",
+            "",
+            "PULUMI_CONFIG_PASSPHRASE=",
+            "",
+          ].join("\n"),
+        );
+      }
+      result.assertNoFile(["azure/.env.example", "azure/.envrc.example", "azure/.envrc", "azure/.gitignore"]);
     });
 
     it("proposes the stack name as the backend's name", async () => {
       const result = await runDirectly({ backendName: undefined });
 
-      result.assertFileContent("azure/.envrc.example", "export PULUMI_BACKEND_URL=azblob://staging");
+      result.assertFileContent("azure/vnet/.env.example", "PULUMI_BACKEND_URL=azblob://staging");
     });
 
-    it("tells, in the readme, to copy .envrc.example, then to create each stack with the backend's key", async () => {
+    it("tells, in the readme, to copy .env.example, then to create each stack with the backend's key", async () => {
       const result = await runDirectly({ backendName: "azure-test-swarm" });
 
       result.assertFileContent("azure/README.md", "made from the name of the Pulumi backend, `azure-test-swarm`");
@@ -316,7 +317,7 @@ describe("yo dzangolab-azure:swarm", () => {
     );
   });
 
-  it("generates each project as its own generator does, given the same answers", async () => {
+  it("generates each project as its own generator does, given the same answers, plus .env.example", async () => {
     const folder = mkdtempSync(join(tmpdir(), "swarm-same-"));
 
     try {
@@ -338,7 +339,10 @@ describe("yo dzangolab-azure:swarm", () => {
           .withOptions(projectOptions[name] ?? {})
           .withAnswers({ ...commonAnswers, folderName: name, projectName: `${prefix}-${name}` });
 
-        const inTheSwarm = contentsOf(join(folder, "azure", name));
+        // The swarm adds .env.example, with its backend's variables.
+        const { ".env.example": envExample, ...inTheSwarm } = contentsOf(join(folder, "azure", name));
+
+        expect(envExample).toContain("PULUMI_BACKEND_URL=azblob://staging");
 
         expect(Object.keys(inTheSwarm).length).toBeGreaterThan(0);
         expect(inTheSwarm).toEqual(contentsOf(join(folder, name)));
