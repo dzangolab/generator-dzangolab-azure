@@ -1,9 +1,6 @@
-# The Pulumi backend <%= backendName %>, that stores the state of the projects of the swarm.
-# Made from the backend's name, with the backend's defaults. If its stack sets storageAccountName,
-# containerName or vaultName, change the values: run `pulumi stack output` in the backend project.
-# No secret: Git keeps this file. Run `direnv allow` once in this folder.
 export AZURE_STORAGE_ACCOUNT=<%= storageAccountName %>
 export PULUMI_BACKEND_URL=azblob://<%= containerName %>
 export PULUMI_SECRETS_PROVIDER=azurekeyvault://<%= vaultName %>.vault.azure.net/keys/<%= keyName %>
-# Use the `az login` account for the key vault. Remove this line to log in with a service principal, such as in CI.
 export AZURE_KEYVAULT_AUTH_VIA_CLI=true
+
+export PULUMI_CONFIG_PASSPHRASE=

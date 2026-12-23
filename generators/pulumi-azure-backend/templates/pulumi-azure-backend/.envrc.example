@@ -1,10 +1,6 @@
-# The subscription and tenant of the `az login` account, unless set before. Run `az login` first.
-export AZURE_SUBSCRIPTION_ID=${AZURE_SUBSCRIPTION_ID:-$(az account show --query id --output tsv 2>/dev/null)}
-export AZURE_TENANT_ID=${AZURE_TENANT_ID:-$(az account show --query tenantId --output tsv 2>/dev/null)}
-# The project's own state, in .local/, versioned with the project. Don't change it.
+export AZURE_SUBSCRIPTION_ID=
+export AZURE_TENANT_ID=$
 export PULUMI_BACKEND_URL="file://$(pwd)/.local"
-# Uncomment, and set the passphrase of the project's own secrets. Keep it in a password manager.
-# Left unset, Pulumi asks for it: an empty value would encrypt the secrets with an empty passphrase.
-# export PULUMI_CONFIG_PASSPHRASE=
+export PULUMI_CONFIG_PASSPHRASE=
 
 mkdir -p .local
