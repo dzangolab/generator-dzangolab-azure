@@ -4,11 +4,11 @@ import type { StackReferenceOutputDetails } from "@pulumi/pulumi";
 
 export type GroupConfig = {
   displayName: string;
+  members?: string[];
   mailNickname?: string;
   // Object ID of an existing group to import
   objectId?: string;
   owners?: string[];
-  users?: string[];
 };
 
 export type RoleAssignmentConfig = {
@@ -21,18 +21,24 @@ export const getConfig = async () => {
   const stackConfig = new Config();
   const clientConfig = await getClientConfig();
 
-  const resourceGroupNameSetting = stackConfig.get("resourceGroupName");
-  const [resourceGroupNameOutput] = resourceGroupNameSetting
-    ? []
-    : ((await getOutputs("resourceGroupStack", ["resourceGroupName"])) ?? []);
+  const resourceGroupName =
+    stackConfig.get("resourceGroupName") ?? (await getOutputs("resourceGroupStack", ["resourceGroupName"]))?.[0];
+
+  if (!resourceGroupName) {
+    throw new Error("Set resourceGroupName, or resourceGroupStack to the stack of the resource group project");
+  }
+
+  const group = stackConfig.requireObject<GroupConfig>("group");
+
+  // The setting's former name: ignoring it would leave the group without its members.
+  if ("users" in group) {
+    throw new Error("group.users is now group.members: rename it in the stack config");
+  }
 
   return {
-    directoryRoles: stackConfig.getObject<string[]>("directoryRoles") ?? ["Directory Readers"],
-    group: stackConfig.requireObject<GroupConfig>("group"),
-    // "<email>/<directory role>" to the ID of an existing assignment to import
-    importDirectoryRoleAssignments: stackConfig.getObject<Record<string, string>>("importDirectoryRoleAssignments") ?? {},
+    group,
     protect: stackConfig.getBoolean("protect"),
-    resourceGroupName: resourceGroupNameSetting ?? resourceGroupNameOutput,
+    resourceGroupName,
     retainOnDelete: stackConfig.getBoolean("retainOnDelete"),
     roleAssignments: stackConfig.getObject<RoleAssignmentConfig[]>("roleAssignments") ?? [],
     subscriptionId: clientConfig.subscriptionId,

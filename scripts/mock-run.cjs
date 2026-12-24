@@ -81,6 +81,10 @@ const mocks = {
       return { clientId: "client-mock", objectId: "object-mock", subscriptionId: "sub-mock", tenantId: "tenant-mock" };
     }
 
+    if (args.token.endsWith("getClientToken")) {
+      return { token: "token-mock" };
+    }
+
     if (args.token.includes("getUser")) {
       return { objectId: `user-${args.inputs.userPrincipalName ?? args.inputs.mail}` };
     }
@@ -91,6 +95,14 @@ const mocks = {
 
     return { location: "germanywestcentral", ...args.inputs };
   },
+};
+
+// The entra project finds its roles by name with Azure's REST API.
+global.fetch = async (url) => {
+  const roleName = new URL(url).searchParams.get("$filter").match(/^roleName eq '(.*)'$/)[1];
+  const permissions = [{ actions: ["Mock/*"], notActions: [] }];
+
+  return Response.json({ value: [{ name: `role-${roleName}`, properties: { permissions, roleName } }] });
 };
 
 const run = async () => {

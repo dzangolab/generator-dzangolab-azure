@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
@@ -16,7 +17,6 @@ const { default: EntraGenerator } = await import("../generators/entra/index.js")
 const { default: AzureGenerator } = await import("../generators/app/index.js");
 
 const answers = {
-  directoryRoles: ["Directory Readers"],
   dockerSwarm: true,
   folderName: "acme-entra",
   groupName: "acme-staging",
@@ -24,6 +24,7 @@ const answers = {
   members: "alice@example.com, bob@example.com",
   owners: "alice@example.com",
   projectName: "acme-entra",
+  resourceGroup: "default",
   stackName: "staging",
 };
 
@@ -35,6 +36,7 @@ const GENERATED_FILES = [
   "Pulumi.staging.yaml",
   "Pulumi.yaml",
   "README.md",
+  "roles.ts",
   "tsconfig.json",
 ];
 
@@ -54,7 +56,7 @@ describe("yo dzangolab-azure:entra", () => {
       "owners",
       "members",
       "dockerSwarm",
-      "directoryRoles",
+      "resourceGroup",
     ]);
   });
 
@@ -76,13 +78,12 @@ describe("yo dzangolab-azure:entra", () => {
       "acme-entra/Pulumi.staging.yaml",
       [
         "config:",
-        '  acme-entra:directoryRoles: ["Directory Readers"]',
         "  acme-entra:group:",
         '    displayName: "acme-staging"',
+        '    members: ["alice@example.com","bob@example.com"]',
         '    owners: ["alice@example.com"]',
-        '    users: ["alice@example.com","bob@example.com"]',
         '  acme-entra:protect: "false"',
-        `  acme-entra:resourceGroupStack: ${basename(result.cwd)}-resource-group`,
+        `  acme-entra:resourceGroupStack: "${basename(result.cwd)}-resource-group"`,
         '  acme-entra:retainOnDelete: "false"',
         "  acme-entra:roleAssignments:",
         "    - role: Contributor",
@@ -97,6 +98,55 @@ describe("yo dzangolab-azure:entra", () => {
     );
   });
 
+  it("writes only the setting of the chosen resource group", async () => {
+    const otherStack = await run({ resourceGroup: "stack", resourceGroupStack: "acme-rg/global" });
+    const byName = await run({ resourceGroup: "name", resourceGroupName: "rg-acme" });
+
+    otherStack.assertFileContent("acme-entra/Pulumi.staging.yaml", 'acme-entra:resourceGroupStack: "acme-rg/global"');
+    otherStack.assertNoFileContent("acme-entra/Pulumi.staging.yaml", "resourceGroupName");
+    byName.assertFileContent("acme-entra/Pulumi.staging.yaml", 'acme-entra:resourceGroupName: "rg-acme"');
+    byName.assertNoFileContent("acme-entra/Pulumi.staging.yaml", "resourceGroupStack");
+  });
+
+  it("refuses an empty resource group given as an option", async () => {
+    await expect(run().withOptions({ resourceGroupName: " " })).rejects.toThrow("resourceGroupName is empty");
+  });
+
+  // The definitions below are those of Azure's built-in roles, shortened.
+  it("refuses the roles that can assign roles, as the manual says, in roles.ts", () => {
+    const script = `
+      const { checkAssignableRole, checkRole } = require("./generators/entra/templates/entra/roles.ts");
+      const role = (roleName, actions, notActions = [], condition = null) =>
+        ({ name: "id", properties: { permissions: [{ actions, condition, notActions }], roleName } });
+      const accepts = (check, definition) => { try { check(definition); return true; } catch { return false; } };
+      const write = "Microsoft.Authorization/roleAssignments/write";
+      const roles = [
+        role("Owner", ["*"]),
+        role("Contributor", ["*"], ["Microsoft.Authorization/*/Delete", "Microsoft.Authorization/*/Write"]),
+        role("User Access Administrator", ["*/read", "Microsoft.Authorization/*"]),
+        role("Role Based Access Control Administrator", [write, "*/read"]),
+        role("Key Vault Data Access Administrator", [write], [], "((...))"),
+        role("Key Vault Administrator", ["Microsoft.Authorization/*/read"]),
+      ];
+      console.log(JSON.stringify(roles.map((r) => [r.properties.roleName, accepts(checkRole, r), accepts(checkAssignableRole, r)])));
+    `;
+    const { stderr, stdout } = spawnSync(process.execPath, ["--import", "tsx", "--input-type=commonjs", "-e", script], {
+      cwd: fileURLToPath(new URL("..", import.meta.url)),
+      encoding: "utf8",
+    });
+
+    expect(stderr).toBe("");
+    // [role, accepted in role, accepted in assignableRoles]
+    expect(JSON.parse(stdout)).toEqual([
+      ["Owner", false, false],
+      ["Contributor", true, true],
+      ["User Access Administrator", false, false],
+      ["Role Based Access Control Administrator", true, false],
+      ["Key Vault Data Access Administrator", true, false],
+      ["Key Vault Administrator", true, true],
+    ]);
+  });
+
   it("writes no Azure role when the group is not for a Docker swarm", async () => {
     const result = await run({ dockerSwarm: false });
 
@@ -106,7 +156,7 @@ describe("yo dzangolab-azure:entra", () => {
   it("writes the ID of an existing group, and empty lists for no owners or members", async () => {
     const result = await run({ groupObjectId: "ec3f", members: "", owners: " " });
 
-    result.assertFileContent("acme-entra/Pulumi.staging.yaml", '    objectId: "ec3f"\n    owners: []\n    users: []\n');
+    result.assertFileContent("acme-entra/Pulumi.staging.yaml", '    objectId: "ec3f"\n    members: []\n    owners: []\n');
   });
 
   it("refuses a group with no name", async () => {
@@ -116,12 +166,12 @@ describe("yo dzangolab-azure:entra", () => {
   it("takes its answers from options, without asking them again", async () => {
     const result = await helpers.run(EntraGenerator, { resolved: entraPath }).withOptions({
       ...answers,
-      directoryRoles: "Directory Readers,Groups Administrator",
       dockerSwarm: "false",
+      resourceGroupName: "rg-acme",
     });
 
     expect(result.askedQuestions).toEqual([]);
-    result.assertFileContent("acme-entra/Pulumi.staging.yaml", '["Directory Readers","Groups Administrator"]');
+    result.assertFileContent("acme-entra/Pulumi.staging.yaml", 'acme-entra:resourceGroupName: "rg-acme"');
     result.assertFileContent("acme-entra/Pulumi.staging.yaml", "roleAssignments: []");
   });
 
@@ -171,34 +221,24 @@ describe("yo dzangolab-azure:entra", () => {
     const program = readFileSync(join(result.cwd, "acme-entra", "index.ts"), "utf8");
 
     expect(program).toContain("protect: config.protect,\n    retainOnDelete: config.retainOnDelete,");
-    expect(program.match(/new (Group|RoleAssignment|DirectoryRoleAssignment)\(/g)).toHaveLength(3);
-    expect(program.match(/^\s+(\{ \.\.\.options.*\},|options,)$/gm)).toHaveLength(3);
+    expect(program.match(/new (Group|RoleAssignment)\(/g)).toHaveLength(2);
+    expect(program.match(/^\s+(\{ \.\.\.options.*\},|options,)$/gm)).toHaveLength(2);
   });
 
   it("refuses a dockerSwarm option that is neither true nor false", async () => {
-    const options = { ...answers, directoryRoles: "Directory Readers", dockerSwarm: "no" };
+    const options = { ...answers, dockerSwarm: "no" };
 
     await expect(helpers.run(EntraGenerator, { resolved: entraPath }).withOptions(options)).rejects.toThrow(
       'dockerSwarm must be true or false, not "no"',
     );
   });
 
-  it("writes the manual's roles with their IDs, resource names, outputs and unknown email match in index.ts", async () => {
+  it("writes the manual's resource names, outputs and unknown email match in index.ts", async () => {
     const result = await run();
 
     for (const line of [
-      '"Contributor": "b24988ac-6180-42a0-ab88-20f7382dd24c",',
-      '"Key Vault Administrator": "00482a5a-887f-4fb3-b363-3b7fe8e74483",',
-      '"Key Vault Crypto Officer": "14b46e9e-c2b7-41b4-b07b-48a6ebf60603",',
-      '"Key Vault Secrets Officer": "b86a8fe4-44ce-4948-aee5-eccb2c155cd7",',
-      '"Key Vault Secrets User": "4633458b-17de-408a-b874-0445c86b69e6",',
-      '"Role Based Access Control Administrator": "f58310d9-a9f6-439a-9e8d-f62e7b41a168",',
-      '"Storage Blob Data Contributor": "ba92f5b4-2d11-453d-a403-e96b0029c9fe",',
-      '"Directory Readers": "88d8e3e3-8f55-4a1e-953a-9b9898b8876b",',
-      '"Groups Administrator": "fdd7a751-b60b-444a-984c-02652fe8fa1c",',
       "const NO_USER_MESSAGE = /User with UPN .* was not found|User not found with mail/;",
       "`${displayName}-${role}`,",
-      "`${displayName}-${role}-${email}`,",
       "roleAssignments: config.roleAssignments,",
       "objectId: group.objectId,",
     ]) {
@@ -210,8 +250,9 @@ describe("yo dzangolab-azure:entra", () => {
     const result = await run();
 
     for (const line of [
-      '?? ["Directory Readers"],',
-      'group: stackConfig.requireObject<GroupConfig>("group"),',
+      'const group = stackConfig.requireObject<GroupConfig>("group");',
+      "group.users is now group.members",
+      "Set resourceGroupName, or resourceGroupStack",
       'getObject<RoleAssignmentConfig[]>("roleAssignments") ?? [],',
       'getOutputs("resourceGroupStack", ["resourceGroupName"])',
     ]) {

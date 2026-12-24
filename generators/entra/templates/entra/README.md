@@ -1,6 +1,8 @@
 # <%= projectName %>
 
-Manages a Microsoft Entra group, its owners and members, and their permissions. Each stack manages one group.
+Manages a Microsoft Entra group, its owners and members, and their permissions. Each stack manages one group, and gives it Azure roles on one associated resource group. With these roles, the members can run `pulumi up` in other Pulumi projects.
+
+An administrator provisions the resource group and this group. A member of the group then provisions the other projects, such as those of a Docker swarm.
 
 This project keeps its state in a Pulumi backend. So it can't create the group whose members run `pulumi up` in the Pulumi backend project: create that group manually.
 
@@ -10,20 +12,49 @@ This project keeps its state in a Pulumi backend. So it can't create the group w
 * [pulumi >= 3](https://www.pulumi.com/docs/install/)
 * [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli), logged in with `az login`
 * An account for each owner and member. The project doesn't create user accounts.
-* Optionally, the resource group of the Azure roles. Without it, the group gets no Azure roles.
+* The associated resource group. Set `resourceGroupName` to its name, or `resourceGroupStack` to the stack of the resource group project that provisions it. If you set neither, the project fails.
 
 ### Permissions
 
 | Action | When | Roles |
 |--------|------|-------|
-| Search for the owners and members by email | Always | None for a member account of the tenant. A guest account needs Directory Readers. |
+| Search for the owners and members by email | Always | None for a member account of the tenant. A guest account needs permission to search the directory, such as the Directory Readers role in Entra. |
 | Create the group | If you don't set `group.objectId` | None for a member account, unless the tenant disables "Users can create security groups". Then Groups Administrator, User Administrator or Global Administrator. |
 | Change the owners and members, and delete the group | If you import a group, and on each later `pulumi up` | Owner of the group, or Groups Administrator, User Administrator or Global Administrator. |
-| Give the group its Azure roles | If you set a resource group, and `roleAssignments` isn't empty | Owner or User Access Administrator on the resource group or the subscription. |
+| Give the group its Azure roles | If `roleAssignments` isn't empty | Owner or User Access Administrator on the resource group or the subscription. |
 | Read the stack of the resource group | If you set `resourceGroupStack` | Permission to read the stack. |
-| Give the members their directory roles | If `directoryRoles` isn't empty | Privileged Role Administrator or Global Administrator. |
 
 If you set `owners`, include the person who runs `pulumi up`.
+
+An owner isn't a member. An owner can change the group, but only its members get its Azure roles. To give an owner these roles, also add their email to `members`.
+
+## Roles
+
+The Azure roles apply only to the associated resource group, and to the resources in it. They give no access to other resource groups. A role that someone gives the group by hand on the subscription applies to all its resource groups.
+
+| Setting | Who gets the roles | Purpose |
+|---------|--------------------|---------|
+| `role` | The members of the group | To provision resources with `pulumi up`. |
+| `assignableRoles` | The users, groups and resources that a project gives roles to, such as a virtual machine | To let them use other resources, such as a key vault. |
+
+Give the group only the roles that the other projects need. The readme of each project lists them.
+
+The project can't give Entra directory roles, such as Groups Administrator or Directory Readers: they apply to the whole tenant. An administrator gives them by hand. Groups Administrator can create, change and delete the groups of the tenant. Someone with it can add themselves to another group, and get its Azure roles. The members of this group don't need it to provision the other projects.
+
+### Accepted roles
+
+`role` and `assignableRoles` accept any [Azure built-in role](https://learn.microsoft.com/azure/role-based-access-control/built-in-roles) or custom role, by name. The project reads each role from Azure before it changes a resource. It fails if the role doesn't exist, or if it is refused:
+
+| Setting | Refused roles |
+|---------|---------------|
+| `role` | Each role that can assign roles without a condition, such as Owner and User Access Administrator. The exception is Role Based Access Control Administrator, which `assignableRoles` limits. |
+| `assignableRoles` | Each role that can assign roles, such as Owner, User Access Administrator and Role Based Access Control Administrator. |
+
+### Assignable roles
+
+Some projects assign roles to the resources that they provision. The member who runs `pulumi up` in them needs permission to assign these roles: add an entry with the role Role Based Access Control Administrator, and list the roles in its `assignableRoles`.
+
+**Warning:** the members can assign the roles in `assignableRoles` to anyone, themselves included. List only the roles that the projects assign.
 
 ## Usage
 
@@ -45,7 +76,7 @@ pulumi org set-default {your organization}
 pulumi stack init <%= stackName %>
 ```
 
-* Check the settings in `Pulumi.<%= stackName %>.yaml`. `resourceGroupStack` refers to the project `<%= resourceGroupProjectName %>`. Change it if your project has another name. Remove it for no Azure roles. The project reads that stack even when `roleAssignments` is empty. With no resource group, the group gets no Azure roles, and the project warns you if `roleAssignments` isn't empty.
+* Check the settings in `Pulumi.<%= stackName %>.yaml`.<% if (!resourceGroupName) { %> `resourceGroupStack` refers to `<%- resourceGroupStack %>`. This stack must exist before you run `pulumi up`, otherwise the project fails with "unknown stack".<% } else { %> The resource group `<%- resourceGroupName %>` must exist before you run `pulumi up`.<% } %>
 
 * Run `pulumi preview`, and check it. Then run `pulumi up`. Do this every time.
 
@@ -59,7 +90,20 @@ The project skips an email that has no user, and reports it as an error. If that
 
 ### Import an existing group
 
-Set `group.objectId`. Give the group's current `owners`, `users` and `mailNickname`: check the preview for removals and for a replacement. Then protect the group at once.
+Pulumi refuses to import a group whose settings don't match the existing group. Copy the current values first:
+
+```bash
+az ad group show --group <object ID> --query "{displayName: displayName, mailNickname: mailNickname}"
+az ad group member list --group <object ID> --query "[].userPrincipalName"
+az ad group owner list --group <object ID> --query "[].userPrincipalName"
+```
+
+1. Set `group.objectId`, and set `displayName`, `mailNickname`, `members` and `owners` to exactly these values.
+2. Run `pulumi preview`. It must show an import of the group, with no differences and no replacement.
+3. Run `pulumi up`, then [protect the group](#protect-the-group) at once.
+4. Only then change the owners and members.
+
+The project finds members and owners by email. It can't list a member or owner that isn't a user, such as another group.
 
 ### The group's lifecycle
 
@@ -73,32 +117,20 @@ After you create the group, set `protect` and `retainOnDelete` to `true`, and ru
 
 ### Add or remove people
 
-Edit `group.users` and `group.owners` in the stack config, then run `pulumi up`. Don't run the generator again for this: it overwrites the stack config, and loses `protect`, `retainOnDelete`, `mailNickname` and the imports.
+Edit `group.members` and `group.owners` in the stack config, then run `pulumi up`. Don't run the generator again for this: it overwrites the stack config, and loses `protect`, `retainOnDelete`, `mailNickname` and the imports.
 
-Removing a member also removes their directory roles that this stack manages, imported ones included.
-
-If the group is protected, remove a person in this order:
-
-1. Set `protect` and `retainOnDelete` to `false`, and run `pulumi up`.
-2. Edit `group.users` and `group.owners`, and run `pulumi up`.
-3. Set `protect` and `retainOnDelete` to `true`, and run `pulumi up`.
-
-If you empty `users`, the project removes the directory roles of those people, but they stay in the group. An empty `owners` list changes nothing. Remove the last person in Entra.
+An empty `members` or `owners` list changes nothing: the people stay in the group. Remove the last person in Entra.
 
 ## Settings
 
 | Setting | Type | Default | Description |
 |---------|------|---------|-------------|
-| `directoryRoles` | list | `[Directory Readers]` | Entra directory roles of each member. |
-| `group` | object | | Required. `displayName` (required), `mailNickname` (default `displayName`), `objectId` of a group to import, `owners` and `users` as emails. |
-| `importDirectoryRoleAssignments` | map | `{}` | Existing directory role assignments to import: `"<email>/<role>": <assignment ID>`. |
+| `group` | object | | Required. `displayName` (required), `mailNickname` (default `displayName`), `objectId` of a group to import, `members` and `owners` as emails. |
 | `protect` | boolean | `false` | Protect the resources from deletion. |
-| `resourceGroupName` | string | The `resourceGroupName` output of the resource group's stack | Name of the resource group of the Azure roles. |
-| `resourceGroupStack` | string | None | Reference to the resource group's stack. |
+| `resourceGroupName` | string | The `resourceGroupName` output of the resource group's stack | Name of the associated resource group. If you set it, the project ignores `resourceGroupStack`. |
+| `resourceGroupStack` | string | None | Reference to the stack of the associated resource group. Required if you don't set `resourceGroupName`. |
 | `retainOnDelete` | boolean | `false` | Keep the resources when they are deleted from the stack. |
 | `roleAssignments` | list | `[]` | Azure roles of the group on the resource group: `role`, and `assignableRoles` with Role Based Access Control Administrator. |
-
-Azure roles: Contributor, Key Vault Administrator, Key Vault Crypto Officer, Key Vault Secrets Officer, Key Vault Secrets User, Role Based Access Control Administrator, Storage Blob Data Contributor. Directory roles: Directory Readers, Groups Administrator.
 
 ## Provisioned resources
 
@@ -106,7 +138,6 @@ Azure roles: Contributor, Key Vault Administrator, Key Vault Crypto Officer, Key
 |----------|------|-------------|
 | Entra group | `group.displayName` | A security group. Imported if you set `group.objectId`. |
 | Role assignment | `<group>-<role>` | One for each entry of `roleAssignments`. |
-| Directory role assignment | `<group>-<role>-<email>` | One for each member and directory role. |
 
 ## Stack outputs
 
