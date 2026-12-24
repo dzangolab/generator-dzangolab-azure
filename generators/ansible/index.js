@@ -4,7 +4,7 @@ import { buildCommonQuestions, toCommonOptions } from "../pulumi/commonOptions.j
 import PulumiGenerator from "../pulumi/index.js";
 
 // Not a Pulumi project: the folder holds a `.gitignore` and one sub-folder of Ansible files for each stack.
-// It extends PulumiGenerator for the three common options and `_optionOrPrompt` only.
+// It extends PulumiGenerator for the three common options, `_optionOrPrompt` and `_writeGitignore` only.
 export default class AnsibleGenerator extends PulumiGenerator {
   constructor(args, opts) {
     super(args, opts);
@@ -42,11 +42,7 @@ export default class AnsibleGenerator extends PulumiGenerator {
   async writing() {
     const templateData = { ...this.options, ...this.props };
 
-    await this.fs.copyTplAsync(
-      this.templatePath(this.name, ".gitignore"),
-      this.destinationPath(this.props.folderName, ".gitignore"),
-      templateData,
-    );
+    await this._writeGitignore();
 
     await this.fs.copyTplAsync(
       this.templatePath(this.name, "stack"),

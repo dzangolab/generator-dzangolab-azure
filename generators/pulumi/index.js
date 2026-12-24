@@ -42,6 +42,14 @@ class PulumiGenerator extends Generator {
     });
   }
 
+  // The template has no leading dot: npm leaves every .gitignore out of the package.
+  async _writeGitignore() {
+    await this.fs.copyAsync(
+      this.templatePath(this.name, "gitignore"),
+      this.destinationPath(this.props.folderName, ".gitignore"),
+    );
+  }
+
   async _writeProject() {
     const templateData = { ...this.options, ...this.props };
 
@@ -53,10 +61,12 @@ class PulumiGenerator extends Generator {
       {
         globOptions: {
           dot: true,
-          ignore: ["**/Pulumi.stack.yaml"],
+          ignore: ["**/Pulumi.stack.yaml", "**/gitignore"],
         },
       },
     );
+
+    await this._writeGitignore();
 
     await this.fs.copyTplAsync(
       this.templatePath(this.name, "Pulumi.stack.yaml"),
