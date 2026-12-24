@@ -11,8 +11,9 @@ import { MENU_ENTRIES } from "../generators/app/menu.js";
 const swarmPath = fileURLToPath(new URL("../generators/swarm/index.js", import.meta.url));
 const appPath = fileURLToPath(new URL("../generators/app/index.js", import.meta.url));
 
-const { default: SwarmGenerator, SWARM_PROJECTS, toBackend } = await import("../generators/swarm/index.js");
+const { default: SwarmGenerator, SWARM_PROJECTS } = await import("../generators/swarm/index.js");
 const { default: AzureGenerator } = await import("../generators/app/index.js");
+const { toBackend } = await import("../generators/pulumi/index.js");
 
 const answers = {
   folderName: "Other",
@@ -91,7 +92,6 @@ describe("yo dzangolab-azure:swarm", () => {
       "folderName",
       "otherFolderName",
       "stackName",
-      "backendName",
       "provisionManagers",
       "managerCount",
       "provisionWorkers",
@@ -112,7 +112,6 @@ describe("yo dzangolab-azure:swarm", () => {
       "folderName",
       "otherFolderName",
       "stackName",
-      "backendName",
       "provisionManagers",
       "provisionWorkers",
       "location",
@@ -209,12 +208,13 @@ describe("yo dzangolab-azure:swarm", () => {
     });
 
     it("writes the backend's variables in .env.example in each project, and none at the top of the swarm's folder", async () => {
-      const result = await runDirectly({ backendName: "azure-test-swarm" });
+      const result = await runDirectly().withOptions({ backendName: "azure-test-swarm" });
 
       for (const project of ALL_PROJECTS) {
         result.assertEqualsFileContent(
           `azure/${project}/.env.example`,
           [
+            "# Optional. Copy to .env here, or once in a parent folder of the projects that share this backend.",
             "AZURE_STORAGE_ACCOUNT=azuretestswarm",
             "PULUMI_BACKEND_URL=azblob://azure-test-swarm",
             "PULUMI_SECRETS_PROVIDER=azurekeyvault://azure-test-swarm.vault.azure.net/keys/azure-test-swarm-backend-key",
@@ -228,14 +228,23 @@ describe("yo dzangolab-azure:swarm", () => {
       result.assertNoFile(["azure/.env.example", "azure/.envrc.example", "azure/.envrc", "azure/.gitignore"]);
     });
 
-    it("proposes the stack name as the backend's name", async () => {
-      const result = await runDirectly({ backendName: undefined });
+    it("uses the stack name as the backend's name without the option", async () => {
+      const result = await runDirectly();
 
       result.assertFileContent("azure/vnet/.env.example", "PULUMI_BACKEND_URL=azblob://staging");
     });
 
+    it("writes it in a project generated on its own too", async () => {
+      const entraPath = fileURLToPath(new URL("../generators/entra/index.js", import.meta.url));
+      const result = await helpers
+        .run(entraPath)
+        .withAnswers({ folderName: "acme-entra", groupName: "acme", projectName: "acme-entra", stackName: "staging" });
+
+      result.assertFileContent("acme-entra/.env.example", "PULUMI_BACKEND_URL=azblob://staging");
+    });
+
     it("tells, in the readme, to copy .env.example, then to create each stack with the backend's key", async () => {
-      const result = await runDirectly({ backendName: "azure-test-swarm" });
+      const result = await runDirectly().withOptions({ backendName: "azure-test-swarm" });
 
       result.assertFileContent("azure/README.md", "made from the name of the Pulumi backend, `azure-test-swarm`");
       result.assertFileContent("azure/README.md", 'pulumi stack init --secrets-provider="$PULUMI_SECRETS_PROVIDER" staging');
@@ -317,7 +326,7 @@ describe("yo dzangolab-azure:swarm", () => {
     );
   });
 
-  it("generates each project as its own generator does, given the same answers, plus .env.example", async () => {
+  it("generates each project as its own generator does, given the same answers", async () => {
     const folder = mkdtempSync(join(tmpdir(), "swarm-same-"));
 
     try {
@@ -339,10 +348,7 @@ describe("yo dzangolab-azure:swarm", () => {
           .withOptions(projectOptions[name] ?? {})
           .withAnswers({ ...commonAnswers, folderName: name, projectName: `${prefix}-${name}` });
 
-        // The swarm adds .env.example, with its backend's variables.
-        const { ".env.example": envExample, ...inTheSwarm } = contentsOf(join(folder, "azure", name));
-
-        expect(envExample).toContain("PULUMI_BACKEND_URL=azblob://staging");
+        const inTheSwarm = contentsOf(join(folder, "azure", name));
 
         expect(Object.keys(inTheSwarm).length).toBeGreaterThan(0);
         expect(inTheSwarm).toEqual(contentsOf(join(folder, name)));
@@ -415,7 +421,6 @@ describe("yo dzangolab-azure, choosing swarm", () => {
       "folderName",
       "otherFolderName",
       "stackName",
-      "backendName",
       "provisionManagers",
       "managerCount",
       "provisionWorkers",
