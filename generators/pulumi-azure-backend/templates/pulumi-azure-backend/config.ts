@@ -13,7 +13,8 @@ export const getConfig = async () => {
   return {
     blobDeleteRetentionDays: getNumberBetween(stackConfig, "blobDeleteRetentionDays", 7, 1, 365),
     containerDeleteRetentionDays: getNumberBetween(stackConfig, "containerDeleteRetentionDays", 7, 1, 365),
-    containerName: stackConfig.get("containerName"),
+    // The name itself, so that the other projects can make the backend's URL from its name.
+    containerName: stackConfig.get("containerName") || name,
     forceDestroy: stackConfig.getBoolean("forceDestroy") ?? false,
     groups: stackConfig.getObject<string[]>("groups") ?? [],
     keyDeletionWindow: getNumberBetween(stackConfig, "keyDeletionWindow", 30, 7, 90),
@@ -37,7 +38,7 @@ function getEnvironmentVariable(variableName: string): string {
   const value = process.env[variableName];
 
   if (!value) {
-    throw new Error(`${variableName} is not set: set it in .envrc`);
+    throw new Error(`${variableName} is not set: set it in .env, then run direnv reload`);
   }
 
   return value;

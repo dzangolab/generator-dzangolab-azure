@@ -77,7 +77,7 @@ export = async () => {
   const container = new BlobContainer(
     config.name,
     {
-      ...(config.containerName && { containerName: config.containerName }),
+      containerName: config.containerName,
       accountName: storageAccount.name,
       publicAccess: "None",
       resourceGroupName: config.resourceGroupName,
