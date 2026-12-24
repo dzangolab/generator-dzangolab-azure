@@ -80,8 +80,8 @@ describe("yo dzangolab-azure:entra", () => {
         '  acme-entra:directoryRoles: ["Directory Readers"]',
         "  acme-entra:group:",
         '    displayName: "acme-staging"',
+        '    members: ["alice@example.com","bob@example.com"]',
         '    owners: ["alice@example.com"]',
-        '    users: ["alice@example.com","bob@example.com"]',
         '  acme-entra:protect: "false"',
         `  # acme-entra:resourceGroupStack: ${basename(result.cwd)}-resource-group`,
         '  acme-entra:retainOnDelete: "false"',
@@ -124,7 +124,7 @@ describe("yo dzangolab-azure:entra", () => {
   it("writes the ID of an existing group, and empty lists for no owners or members", async () => {
     const result = await run({ groupObjectId: "ec3f", members: "", owners: " " });
 
-    result.assertFileContent("acme-entra/Pulumi.staging.yaml", '    objectId: "ec3f"\n    owners: []\n    users: []\n');
+    result.assertFileContent("acme-entra/Pulumi.staging.yaml", '    objectId: "ec3f"\n    members: []\n    owners: []\n');
   });
 
   it("refuses a group with no name", async () => {

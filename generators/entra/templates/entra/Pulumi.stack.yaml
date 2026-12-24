@@ -5,8 +5,8 @@ config:
 <% if (groupObjectId) { -%>
     objectId: <%- JSON.stringify(groupObjectId) %>
 <% } -%>
+    members: <%- JSON.stringify(members) %>
     owners: <%- JSON.stringify(owners) %>
-    users: <%- JSON.stringify(members) %>
   <%= projectName %>:protect: "false"
   <% if (!resourceGroup) { %># <% } %><%= projectName %>:resourceGroupStack: <%= resourceGroupProjectName %>
   <%= projectName %>:retainOnDelete: "false"

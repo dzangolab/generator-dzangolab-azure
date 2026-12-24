@@ -4,11 +4,11 @@ import type { StackReferenceOutputDetails } from "@pulumi/pulumi";
 
 export type GroupConfig = {
   displayName: string;
+  members?: string[];
   mailNickname?: string;
   // Object ID of an existing group to import
   objectId?: string;
   owners?: string[];
-  users?: string[];
 };
 
 export type RoleAssignmentConfig = {

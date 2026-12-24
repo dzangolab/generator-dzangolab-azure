@@ -83,7 +83,7 @@ export = async () => {
 
   const findUsers = (emails: string[]) =>
     Promise.all(emails.map(async (email) => ({ email, objectId: await findUserId(email) })));
-  const [users, owners] = await Promise.all([findUsers(groupConfig.users ?? []), findUsers(groupConfig.owners ?? [])]);
+  const [users, owners] = await Promise.all([findUsers(groupConfig.members ?? []), findUsers(groupConfig.owners ?? [])]);
 
   const memberIds = users.flatMap(({ objectId }) => (objectId ? [objectId] : []));
   const ownerIds = owners.flatMap(({ objectId }) => (objectId ? [objectId] : []));
