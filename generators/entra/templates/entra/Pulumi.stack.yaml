@@ -1,14 +1,17 @@
 config:
-  <%= projectName %>:directoryRoles: <%- JSON.stringify(directoryRoles) %>
   <%= projectName %>:group:
     displayName: <%- JSON.stringify(groupName) %>
 <% if (groupObjectId) { -%>
     objectId: <%- JSON.stringify(groupObjectId) %>
 <% } -%>
+    members: <%- JSON.stringify(members) %>
     owners: <%- JSON.stringify(owners) %>
-    users: <%- JSON.stringify(members) %>
   <%= projectName %>:protect: "false"
-  <%= projectName %>:resourceGroupStack: <%= resourceGroupProjectName %>
+<% if (resourceGroupName) { -%>
+  <%= projectName %>:resourceGroupName: <%- JSON.stringify(resourceGroupName) %>
+<% } else { -%>
+  <%= projectName %>:resourceGroupStack: <%- JSON.stringify(resourceGroupStack) %>
+<% } -%>
   <%= projectName %>:retainOnDelete: "false"
 <% if (dockerSwarm) { -%>
   <%= projectName %>:roleAssignments:
