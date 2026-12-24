@@ -217,6 +217,7 @@ const generate = async (folder) => {
     members: "alice@example.com",
     owners: "alice@example.com",
     projectName: `${PREFIX}-entra`,
+    resourceGroup: "true",
     stackName: STACK,
   });
 
