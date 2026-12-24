@@ -54,7 +54,6 @@ const EXPECTED = {
     outputs: ["group", "roleAssignments"],
     resources: {
       "azure-native:authorization:RoleAssignment": 3,
-      "azuread:index/directoryRoleAssignment:DirectoryRoleAssignment": 1,
       "azuread:index/group:Group": 1,
     },
   },
@@ -209,7 +208,6 @@ const generate = async (folder) => {
   });
 
   await helpers.run(EntraGenerator, { resolved: generatorPath("entra") }).cd(folder).withOptions({
-    directoryRoles: "Directory Readers",
     dockerSwarm: "true",
     folderName: "azure/entra",
     groupName: `${PREFIX}-${STACK}`,
@@ -217,7 +215,7 @@ const generate = async (folder) => {
     members: "alice@example.com",
     owners: "alice@example.com",
     projectName: `${PREFIX}-entra`,
-    resourceGroup: "true",
+    resourceGroupStack: `${PREFIX}-resource-group`,
     stackName: STACK,
   });
 

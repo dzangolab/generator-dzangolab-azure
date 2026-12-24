@@ -3,12 +3,9 @@ import { basename } from "node:path";
 import { buildCommonQuestions, toCommonOptions } from "../pulumi/commonOptions.js";
 import PulumiGenerator from "../pulumi/index.js";
 
-const DIRECTORY_ROLE_CHOICES = [
-  { name: "Read access to the directory", value: "Directory Readers" },
-  { name: "Create and manage Entra groups", value: "Groups Administrator" },
-];
-
-const DEFAULT_DIRECTORY_ROLES = ["Directory Readers"];
+const DEFAULT_STACK = "default";
+const OTHER_STACK = "stack";
+const RESOURCE_GROUP_NAME = "name";
 
 export const validateGroupName = (groupName) => (groupName.trim() === "" ? "Type the name of the group" : true);
 
@@ -16,25 +13,40 @@ export const validateGroupName = (groupName) => (groupName.trim() === "" ? "Type
 export const toList = (value) =>
   (Array.isArray(value) ? value : value.split(",")).map((item) => item.trim()).filter(Boolean);
 
-export const buildEntraQuestions = () => [
+const validateRequired = (value) => (value.trim() === "" ? "Give the associated resource group" : true);
+
+export const buildEntraQuestions = (defaultResourceGroupStack) => [
   { message: "Name of the group", name: "groupName", type: "input", validate: validateGroupName },
   { default: "", message: "ID of an existing group", name: "groupObjectId", type: "input" },
   { default: "", message: "Owners", name: "owners", type: "input" },
   { default: "", message: "Members", name: "members", type: "input" },
   { default: true, message: "Is the group for a Docker swarm?", name: "dockerSwarm", type: "confirm" },
-  // No by default: the resource group's stack may not exist yet, and reading it would fail with "unknown stack".
   {
-    default: false,
-    message: "Does the group get its roles in a resource group?",
+    choices: ({ stackName }) => [
+      { name: `Resource group stack: ${defaultResourceGroupStack}, stack ${stackName}`, value: DEFAULT_STACK },
+      { name: "Other resource group stack", value: OTHER_STACK },
+      { name: "Resource group name", value: RESOURCE_GROUP_NAME },
+    ],
+    message: "Associated resource group",
     name: "resourceGroup",
-    type: "confirm",
+    type: "select",
+    // Given as an option, the stack or the name is the answer.
+    when: ({ resourceGroupName, resourceGroupStack }) =>
+      resourceGroupName === undefined && resourceGroupStack === undefined,
   },
   {
-    choices: DIRECTORY_ROLE_CHOICES,
-    default: DEFAULT_DIRECTORY_ROLES,
-    message: "Directory roles",
-    name: "directoryRoles",
-    type: "checkbox",
+    message: "Name of the resource group's stack",
+    name: "resourceGroupStack",
+    type: "input",
+    validate: validateRequired,
+    when: ({ resourceGroup }) => resourceGroup === OTHER_STACK,
+  },
+  {
+    message: "Name of the resource group",
+    name: "resourceGroupName",
+    type: "input",
+    validate: validateRequired,
+    when: ({ resourceGroup }) => resourceGroup === RESOURCE_GROUP_NAME,
   },
 ];
 
@@ -50,15 +62,16 @@ export default class EntraGenerator extends PulumiGenerator {
     this.option("members", { type: String, desc: "Emails of the members, separated by commas" });
     // A String, so that "false" stays false: `_optionOrPrompt` turns it into false for a confirm question.
     this.option("dockerSwarm", { type: String, desc: "true or false: give the group the roles of a Docker swarm" });
-    this.option("resourceGroup", { type: String, desc: "true or false: read the resource group's stack" });
-    this.option("directoryRoles", { type: String, desc: "Directory roles of each member, separated by commas" });
+    this.option("resourceGroupStack", { type: String, desc: "Stack of the associated resource group" });
+    this.option("resourceGroupName", { type: String, desc: "Name of the associated resource group, instead of its stack" });
   }
 
   async prompting() {
     const currentFolderName = basename(this.destinationRoot());
+    const defaultResourceGroupStack = `${currentFolderName}-resource-group`;
     const answers = await this._optionOrPrompt([
       ...buildCommonQuestions({ currentFolderName, generatorName: this.name }),
-      ...buildEntraQuestions(),
+      ...buildEntraQuestions(defaultResourceGroupStack),
     ]);
 
     const validation = validateGroupName(answers.groupName);
@@ -67,22 +80,27 @@ export default class EntraGenerator extends PulumiGenerator {
       throw new Error(validation);
     }
 
-    // Any other text, such as "no", would count as yes.
-    for (const name of ["dockerSwarm", "resourceGroup"]) {
-      if (typeof answers[name] !== "boolean") {
-        throw new Error(`${name} must be true or false, not "${answers[name]}"`);
+    // Any other text, such as "no", would count as yes and give the group the swarm's roles.
+    if (typeof answers.dockerSwarm !== "boolean") {
+      throw new Error(`dockerSwarm must be true or false, not "${answers.dockerSwarm}"`);
+    }
+
+    // Options skip the validation of the prompts.
+    for (const name of ["resourceGroupName", "resourceGroupStack"]) {
+      if (answers[name] !== undefined && validateRequired(answers[name]) !== true) {
+        throw new Error(`${name} is empty`);
       }
     }
 
     this.props = {
       ...answers,
       ...toCommonOptions(answers),
-      directoryRoles: toList(answers.directoryRoles),
       groupName: answers.groupName.trim(),
       groupObjectId: answers.groupObjectId.trim(),
       members: toList(answers.members),
       owners: toList(answers.owners),
-      resourceGroupProjectName: `${currentFolderName}-resource-group`,
+      resourceGroupName: answers.resourceGroupName?.trim(),
+      resourceGroupStack: answers.resourceGroupStack?.trim() ?? defaultResourceGroupStack,
     };
   }
 
