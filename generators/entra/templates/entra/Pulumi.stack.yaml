@@ -8,7 +8,7 @@ config:
     owners: <%- JSON.stringify(owners) %>
     users: <%- JSON.stringify(members) %>
   <%= projectName %>:protect: "false"
-  <%= projectName %>:resourceGroupStack: <%= resourceGroupProjectName %>
+  <% if (!resourceGroup) { %># <% } %><%= projectName %>:resourceGroupStack: <%= resourceGroupProjectName %>
   <%= projectName %>:retainOnDelete: "false"
 <% if (dockerSwarm) { -%>
   <%= projectName %>:roleAssignments:

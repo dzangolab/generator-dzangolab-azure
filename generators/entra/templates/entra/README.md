@@ -45,7 +45,7 @@ pulumi org set-default {your organization}
 pulumi stack init <%= stackName %>
 ```
 
-* Check the settings in `Pulumi.<%= stackName %>.yaml`. `resourceGroupStack` refers to the project `<%= resourceGroupProjectName %>`. Change it if your project has another name. Remove it for no Azure roles. The project reads that stack even when `roleAssignments` is empty. With no resource group, the group gets no Azure roles, and the project warns you if `roleAssignments` isn't empty.
+* Check the settings in `Pulumi.<%= stackName %>.yaml`. `resourceGroupStack` refers to the project `<%= resourceGroupProjectName %>`. Change it if your project has another name.<% if (resourceGroup) { %> Remove it for no Azure roles.<% } else { %> It is commented out: uncomment it once that stack exists, to give the group its Azure roles.<% } %> The project reads that stack even when `roleAssignments` is empty. With no resource group, the group gets no Azure roles, and the project warns you if `roleAssignments` isn't empty.
 
 * Run `pulumi preview`, and check it. Then run `pulumi up`. Do this every time.
 

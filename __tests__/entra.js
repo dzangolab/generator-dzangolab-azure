@@ -54,6 +54,7 @@ describe("yo dzangolab-azure:entra", () => {
       "owners",
       "members",
       "dockerSwarm",
+      "resourceGroup",
       "directoryRoles",
     ]);
   });
@@ -82,7 +83,7 @@ describe("yo dzangolab-azure:entra", () => {
         '    owners: ["alice@example.com"]',
         '    users: ["alice@example.com","bob@example.com"]',
         '  acme-entra:protect: "false"',
-        `  acme-entra:resourceGroupStack: ${basename(result.cwd)}-resource-group`,
+        `  # acme-entra:resourceGroupStack: ${basename(result.cwd)}-resource-group`,
         '  acme-entra:retainOnDelete: "false"',
         "  acme-entra:roleAssignments:",
         "    - role: Contributor",
@@ -94,6 +95,23 @@ describe("yo dzangolab-azure:entra", () => {
         "        - Key Vault Secrets User",
         "",
       ].join("\n"),
+    );
+  });
+
+  it("reads the resource group's stack when the group gets its roles there", async () => {
+    const result = await run({ resourceGroup: true });
+
+    result.assertFileContent(
+      "acme-entra/Pulumi.staging.yaml",
+      `\n  acme-entra:resourceGroupStack: ${basename(result.cwd)}-resource-group\n`,
+    );
+  });
+
+  it("refuses a resourceGroup option that is neither true nor false", async () => {
+    const options = { ...answers, directoryRoles: "Directory Readers", resourceGroup: "no" };
+
+    await expect(helpers.run(EntraGenerator, { resolved: entraPath }).withOptions(options)).rejects.toThrow(
+      'resourceGroup must be true or false, not "no"',
     );
   });
 
@@ -118,6 +136,7 @@ describe("yo dzangolab-azure:entra", () => {
       ...answers,
       directoryRoles: "Directory Readers,Groups Administrator",
       dockerSwarm: "false",
+      resourceGroup: "false",
     });
 
     expect(result.askedQuestions).toEqual([]);

@@ -22,6 +22,13 @@ export const buildEntraQuestions = () => [
   { default: "", message: "Owners", name: "owners", type: "input" },
   { default: "", message: "Members", name: "members", type: "input" },
   { default: true, message: "Is the group for a Docker swarm?", name: "dockerSwarm", type: "confirm" },
+  // No by default: the resource group's stack may not exist yet, and reading it would fail with "unknown stack".
+  {
+    default: false,
+    message: "Does the group get its roles in a resource group?",
+    name: "resourceGroup",
+    type: "confirm",
+  },
   {
     choices: DIRECTORY_ROLE_CHOICES,
     default: DEFAULT_DIRECTORY_ROLES,
@@ -43,6 +50,7 @@ export default class EntraGenerator extends PulumiGenerator {
     this.option("members", { type: String, desc: "Emails of the members, separated by commas" });
     // A String, so that "false" stays false: `_optionOrPrompt` turns it into false for a confirm question.
     this.option("dockerSwarm", { type: String, desc: "true or false: give the group the roles of a Docker swarm" });
+    this.option("resourceGroup", { type: String, desc: "true or false: read the resource group's stack" });
     this.option("directoryRoles", { type: String, desc: "Directory roles of each member, separated by commas" });
   }
 
@@ -59,9 +67,11 @@ export default class EntraGenerator extends PulumiGenerator {
       throw new Error(validation);
     }
 
-    // Any other text, such as "no", would count as yes and give the group the swarm's roles.
-    if (typeof answers.dockerSwarm !== "boolean") {
-      throw new Error(`dockerSwarm must be true or false, not "${answers.dockerSwarm}"`);
+    // Any other text, such as "no", would count as yes.
+    for (const name of ["dockerSwarm", "resourceGroup"]) {
+      if (typeof answers[name] !== "boolean") {
+        throw new Error(`${name} must be true or false, not "${answers[name]}"`);
+      }
     }
 
     this.props = {
