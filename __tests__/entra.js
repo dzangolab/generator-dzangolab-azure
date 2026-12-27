@@ -108,6 +108,22 @@ describe("yo dzangolab-azure:entra", () => {
     byName.assertNoFileContent("acme-entra/Pulumi.staging.yaml", "resourceGroupStack");
   });
 
+  it("comments out the resource group and the roles when there is no resource group yet", async () => {
+    const result = await run({ resourceGroup: "none" });
+    const read = ({ cwd }) =>
+      readFileSync(join(cwd, "acme-entra/Pulumi.staging.yaml"), "utf8").replaceAll(basename(cwd), "<folder>");
+    // Read before the next run, which deletes this one's folder.
+    const config = read(result);
+
+    result.assertFileContent("acme-entra/README.md", "It has no resource group yet");
+
+    expect(config.split("\n").filter((line) => /resourceGroup|role/i.test(line) && !line.startsWith("  # "))).toEqual([]);
+    // Uncommented, it is the config of a group whose resource group exists.
+    expect(config.replace(/^ {2}# No resource group yet.*\n/m, "").replace(/^ {2}# /gm, "  ")).toBe(
+      read(await run()),
+    );
+  });
+
   it("refuses an empty resource group given as an option", async () => {
     await expect(run().withOptions({ resourceGroupName: " " })).rejects.toThrow("resourceGroupName is empty");
   });
@@ -253,7 +269,8 @@ describe("yo dzangolab-azure:entra", () => {
       'const group = stackConfig.requireObject<GroupConfig>("group");',
       "group.users is now group.members",
       "Set resourceGroupName, or resourceGroupStack",
-      'getObject<RoleAssignmentConfig[]>("roleAssignments") ?? [],',
+      'getObject<RoleAssignmentConfig[]>("roleAssignments") ?? [];',
+      "if (!resourceGroupName && roleAssignments.length > 0) {",
       'getOutputs("resourceGroupStack", ["resourceGroupName"])',
     ]) {
       result.assertFileContent("acme-entra/config.ts", line);

@@ -12,7 +12,7 @@ This project keeps its state in a Pulumi backend. So it can't create the group w
 * [pulumi >= 3](https://www.pulumi.com/docs/install/)
 * [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli), logged in with `az login`
 * An account for each owner and member. The project doesn't create user accounts.
-* The associated resource group. Set `resourceGroupName` to its name, or `resourceGroupStack` to the stack of the resource group project that provisions it. If you set neither, the project fails.
+* The associated resource group. Set `resourceGroupName` to its name, or `resourceGroupStack` to the stack of the resource group project that provisions it. Without a resource group, the project creates the group without Azure roles: see [Add the resource group later](#add-the-resource-group-later). If you set `roleAssignments` but no resource group, the project fails.
 
 ### Permissions
 
@@ -76,11 +76,21 @@ pulumi org set-default {your organization}
 pulumi stack init <%= stackName %>
 ```
 
-* Check the settings in `Pulumi.<%= stackName %>.yaml`.<% if (!resourceGroupName) { %> `resourceGroupStack` refers to `<%- resourceGroupStack %>`. This stack must exist before you run `pulumi up`, otherwise the project fails with "unknown stack".<% } else { %> The resource group `<%- resourceGroupName %>` must exist before you run `pulumi up`.<% } %>
+* Check the settings in `Pulumi.<%= stackName %>.yaml`.<% if (noResourceGroup) { %> It has no resource group yet, so the group gets no Azure roles: see [Add the resource group later](#add-the-resource-group-later).<% } else if (!resourceGroupName) { %> `resourceGroupStack` refers to `<%- resourceGroupStack %>`. This stack must exist before you run `pulumi up`, otherwise the project fails with "unknown stack".<% } else { %> The resource group `<%- resourceGroupName %>` must exist before you run `pulumi up`.<% } %>
 
 * Run `pulumi preview`, and check it. Then run `pulumi up`. Do this every time.
 
 If you don't set `owners`, the person who runs `pulumi up` becomes the owner of a new group.
+
+### Add the resource group later
+
+You can create the group before its resource group exists. Until you add the resource group, the group has no Azure roles, and its members can't provision the other projects.
+
+1. Provision the resource group, with an account that has permission to create it.
+2. In `Pulumi.<%= stackName %>.yaml`, set `resourceGroupStack` or `resourceGroupName`, and `roleAssignments`. If you chose "No resource group yet" in the generator, uncomment these settings, and check that the stack or the name is correct.
+3. Run `pulumi preview`. It must show only new role assignments, and no change to the group. Then run `pulumi up`.
+
+Don't run the generator again for this: it overwrites the stack config.
 
 ### Unknown emails
 
@@ -128,7 +138,7 @@ An empty `members` or `owners` list changes nothing: the people stay in the grou
 | `group` | object | | Required. `displayName` (required), `mailNickname` (default `displayName`), `objectId` of a group to import, `members` and `owners` as emails. |
 | `protect` | boolean | `false` | Protect the resources from deletion. |
 | `resourceGroupName` | string | The `resourceGroupName` output of the resource group's stack | Name of the associated resource group. If you set it, the project ignores `resourceGroupStack`. |
-| `resourceGroupStack` | string | None | Reference to the stack of the associated resource group. Required if you don't set `resourceGroupName`. |
+| `resourceGroupStack` | string | None | Reference to the stack of the associated resource group. Required if you set `roleAssignments` but not `resourceGroupName`. |
 | `retainOnDelete` | boolean | `false` | Keep the resources when they are deleted from the stack. |
 | `roleAssignments` | list | `[]` | Azure roles of the group on the resource group: `role`, and `assignableRoles` with Role Based Access Control Administrator. |
 

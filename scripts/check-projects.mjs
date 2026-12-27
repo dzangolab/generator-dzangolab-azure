@@ -57,6 +57,11 @@ const EXPECTED = {
       "azuread:index/group:Group": 1,
     },
   },
+  // Generated with "No resource group yet": the group only.
+  "entra-no-resource-group": {
+    outputs: ["group", "roleAssignments"],
+    resources: { "azuread:index/group:Group": 1 },
+  },
   "key-vault": {
     outputs: ["id", "uri", "vaultName"],
     resources: { "azure-native:authorization:RoleAssignment": 1, "azure-native:keyvault:Vault": 1 },
@@ -207,17 +212,25 @@ const generate = async (folder) => {
     stackName: STACK,
   });
 
-  await helpers.run(EntraGenerator, { resolved: generatorPath("entra") }).cd(folder).withOptions({
+  const entraOptions = {
     dockerSwarm: "true",
-    folderName: "azure/entra",
     groupName: `${PREFIX}-${STACK}`,
     groupObjectId: "",
     members: "alice@example.com",
     owners: "alice@example.com",
     projectName: `${PREFIX}-entra`,
-    resourceGroupStack: `${PREFIX}-resource-group`,
     stackName: STACK,
-  });
+  };
+
+  await helpers
+    .run(EntraGenerator, { resolved: generatorPath("entra") })
+    .cd(folder)
+    .withOptions({ ...entraOptions, folderName: "azure/entra", resourceGroupStack: `${PREFIX}-resource-group` });
+
+  await helpers
+    .run(EntraGenerator, { resolved: generatorPath("entra") })
+    .cd(folder)
+    .withOptions({ ...entraOptions, folderName: "azure/entra-no-resource-group", resourceGroup: "none" });
 
   await helpers
     .run(BackendGenerator, { resolved: generatorPath("pulumi-azure-backend") })

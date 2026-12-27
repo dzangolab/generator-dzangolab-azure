@@ -4,6 +4,7 @@ import { buildCommonQuestions, toCommonOptions } from "../pulumi/commonOptions.j
 import PulumiGenerator from "../pulumi/index.js";
 
 const DEFAULT_STACK = "default";
+const NO_RESOURCE_GROUP = "none";
 const OTHER_STACK = "stack";
 const RESOURCE_GROUP_NAME = "name";
 
@@ -26,6 +27,7 @@ export const buildEntraQuestions = (defaultResourceGroupStack) => [
       { name: `Resource group stack: ${defaultResourceGroupStack}, stack ${stackName}`, value: DEFAULT_STACK },
       { name: "Other resource group stack", value: OTHER_STACK },
       { name: "Resource group name", value: RESOURCE_GROUP_NAME },
+      { name: "No resource group yet", value: NO_RESOURCE_GROUP },
     ],
     message: "Associated resource group",
     name: "resourceGroup",
@@ -98,6 +100,7 @@ export default class EntraGenerator extends PulumiGenerator {
       groupName: answers.groupName.trim(),
       groupObjectId: answers.groupObjectId.trim(),
       members: toList(answers.members),
+      noResourceGroup: answers.resourceGroup === NO_RESOURCE_GROUP,
       owners: toList(answers.owners),
       resourceGroupName: answers.resourceGroupName?.trim(),
       resourceGroupStack: answers.resourceGroupStack?.trim() ?? defaultResourceGroupStack,
