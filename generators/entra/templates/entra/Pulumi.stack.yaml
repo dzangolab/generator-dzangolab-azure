@@ -7,21 +7,25 @@ config:
     members: <%- JSON.stringify(members) %>
     owners: <%- JSON.stringify(owners) %>
   <%= projectName %>:protect: "false"
+<% const comment = noResourceGroup ? "# " : ""; -%>
+<% if (noResourceGroup) { -%>
+  # No resource group yet: once it exists, uncomment this setting<% if (dockerSwarm) { %> and roleAssignments below<% } %>, then run pulumi up.
+<% } -%>
 <% if (resourceGroupName) { -%>
-  <%= projectName %>:resourceGroupName: <%- JSON.stringify(resourceGroupName) %>
+  <%= comment %><%= projectName %>:resourceGroupName: <%- JSON.stringify(resourceGroupName) %>
 <% } else { -%>
-  <%= projectName %>:resourceGroupStack: <%- JSON.stringify(resourceGroupStack) %>
+  <%= comment %><%= projectName %>:resourceGroupStack: <%- JSON.stringify(resourceGroupStack) %>
 <% } -%>
   <%= projectName %>:retainOnDelete: "false"
 <% if (dockerSwarm) { -%>
-  <%= projectName %>:roleAssignments:
-    - role: Contributor
-    - role: Key Vault Administrator
-    - role: Role Based Access Control Administrator
-      assignableRoles:
-        - Key Vault Administrator
-        - Key Vault Secrets Officer
-        - Key Vault Secrets User
+  <%= comment %><%= projectName %>:roleAssignments:
+  <%= comment %>  - role: Contributor
+  <%= comment %>  - role: Key Vault Administrator
+  <%= comment %>  - role: Role Based Access Control Administrator
+  <%= comment %>    assignableRoles:
+  <%= comment %>      - Key Vault Administrator
+  <%= comment %>      - Key Vault Secrets Officer
+  <%= comment %>      - Key Vault Secrets User
 <% } else { -%>
   <%= projectName %>:roleAssignments: []
 <% } -%>

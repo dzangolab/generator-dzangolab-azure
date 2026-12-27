@@ -24,7 +24,10 @@ export const getConfig = async () => {
   const resourceGroupName =
     stackConfig.get("resourceGroupName") ?? (await getOutputs("resourceGroupStack", ["resourceGroupName"]))?.[0];
 
-  if (!resourceGroupName) {
+  const roleAssignments = stackConfig.getObject<RoleAssignmentConfig[]>("roleAssignments") ?? [];
+
+  // Without roles to give on it, the resource group may not exist yet.
+  if (!resourceGroupName && roleAssignments.length > 0) {
     throw new Error("Set resourceGroupName, or resourceGroupStack to the stack of the resource group project");
   }
 
@@ -40,7 +43,7 @@ export const getConfig = async () => {
     protect: stackConfig.getBoolean("protect"),
     resourceGroupName,
     retainOnDelete: stackConfig.getBoolean("retainOnDelete"),
-    roleAssignments: stackConfig.getObject<RoleAssignmentConfig[]>("roleAssignments") ?? [],
+    roleAssignments,
     subscriptionId: clientConfig.subscriptionId,
   };
 };
