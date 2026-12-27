@@ -42,8 +42,25 @@ The `disks` setting of a node names the disks or NFS share that the node mounts.
 
 ## Provisioning the swarm
 
-1. Run `pulumi up` in each Pulumi project, in the order of [Projects](#projects). For the nodes, use the order in [Order of the nodes](#order-of-the-nodes).
-2. Use the Ansible folder to configure the swarm.
+1. Set the variables of the Pulumi backend. We recommend `.env` files, loaded by [direnv](https://direnv.net/), but you can set the variables another way. For `.env`, turn on direnv's `load_dotenv`, once, in `~/.config/direnv/direnv.toml`:
+
+    ```toml
+    [global]
+    load_dotenv = true
+    ```
+
+    All the projects share one backend, so copy the `.env.example` of any project to `.env` in this folder, once. direnv loads the nearest `.env`, here or in a parent folder. For a project with another backend, put a `.env` in that project.
+
+    Check the values: they are made from the name of the Pulumi backend, `<%= backendName %>`. Then run `direnv allow` in the folder of the `.env`. Don't commit a `.env` that holds a passphrase: the projects' `.gitignore` files ignore theirs, but not the one in this folder.
+2. In each Pulumi project, in the order of [Projects](#projects), create the stack, then run `pulumi up`. For the nodes, use the order in [Order of the nodes](#order-of-the-nodes).
+
+    ```bash
+    pulumi stack init --secrets-provider="$PULUMI_SECRETS_PROVIDER" <%= stackName %>
+    pulumi up
+    ```
+
+    Every project uses the stack `<%= stackName %>`, whose config is already generated. Without `--secrets-provider`, the stack's secrets use a passphrase instead of the backend's key.
+3. Use the Ansible folder to configure the swarm.
 
 ### Order of the nodes
 

@@ -1,5 +1,5 @@
 .env*
-!.envrc.example
+!.env.example
 bin/
 node_modules/
 package-lock.json

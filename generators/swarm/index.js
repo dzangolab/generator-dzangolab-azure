@@ -72,6 +72,8 @@ export default class SwarmGenerator extends Generator {
     this.option("folderName", { type: String, desc: "Folder the projects are generated in, inside the current folder" });
     this.option("projectName", { type: String, desc: "Name of the collection, the title of its readme" });
     this.option("stackName", { type: String, desc: "Pulumi stack every project creates the config for" });
+    // Not prompted: .env is optional.
+    this.option("backendName", { type: String, desc: "Name of the Pulumi backend: by default, the name of the stack" });
     // Strings, so that "false" stays false: `_optionOrPrompt` turns it into false for a confirm question.
     this.option("provisionManagers", { type: String, desc: "true or false: generate the managers project" });
     this.option("managerCount", { type: Number, desc: "Number of managers, without the original leader" });
@@ -102,7 +104,15 @@ export default class SwarmGenerator extends Generator {
       "provisionWorkers",
     );
 
-    this.props = { ...toCommonOptions(answers), managerCount, provisionManagers, provisionWorkers };
+    const commonOptions = toCommonOptions(answers);
+
+    this.props = {
+      ...commonOptions,
+      backendName: this.options.backendName || commonOptions.stackName,
+      managerCount,
+      provisionManagers,
+      provisionWorkers,
+    };
 
     if (provisionWorkers) {
       // Each question is built once the numbers it depends on are known, as in the workers generator.
@@ -158,6 +168,7 @@ export default class SwarmGenerator extends Generator {
         { Generator: ProjectGenerator, path },
         {
           ...this._projectOptions(name),
+          backendName: this.props.backendName,
           folderName: join(folderName, name),
           projectName: `${currentFolderName}-${name}`,
           stackName,
@@ -166,6 +177,7 @@ export default class SwarmGenerator extends Generator {
     }
 
     await this.fs.copyTplAsync(this.templatePath("README.md"), this.destinationPath(folderName, "README.md"), {
+      backendName: this.props.backendName,
       currentFolderName,
       projectName,
       projects: projects.map((project) => project.name),
