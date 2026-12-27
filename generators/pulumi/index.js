@@ -1,6 +1,19 @@
+import { fileURLToPath } from "node:url";
+
 import Generator from "yeoman-generator";
 
 import optionOrPrompt from "./optionOrPrompt.js";
+
+const ENV_EXAMPLE = fileURLToPath(new URL("./templates/.env.example", import.meta.url));
+
+// The names of the backend's resources, from its name, as the backend's config.ts makes their defaults.
+// Storage account and key vault names are global to Azure, and limited to 24 characters.
+export const toBackend = (backendName) => ({
+  containerName: backendName,
+  keyName: `${backendName}-backend-key`,
+  storageAccountName: backendName.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 24),
+  vaultName: backendName.slice(0, 24),
+});
 
 class PulumiGenerator extends Generator {
   constructor(args, opts) {
@@ -40,10 +53,29 @@ class PulumiGenerator extends Generator {
       default: undefined,
       desc: "Pulumi stack to create the config for"
     });
+
+    // Not prompted: .env is optional. A backend is usually named after the stack.
+    this.option("backendName", {
+      type: String,
+      required: false,
+      default: undefined,
+      desc: "Name of the Pulumi backend, for .env.example: by default, the name of the stack"
+    });
+  }
+
+  async _writeEnvExample() {
+    await this.fs.copyTplAsync(
+      ENV_EXAMPLE,
+      this.destinationPath(this.props.folderName, ".env.example"),
+      toBackend(this.options.backendName || this.props.stackName),
+    );
   }
 
   async _writeProject() {
     const templateData = { ...this.options, ...this.props };
+
+    // First, so that a project's own .env.example, such as the backend's, replaces it.
+    await this._writeEnvExample();
 
     await this.fs.copyTplAsync(
       this.templatePath(this.name),

@@ -13,6 +13,7 @@ const appPath = fileURLToPath(new URL("../generators/app/index.js", import.meta.
 
 const { default: SwarmGenerator, SWARM_PROJECTS } = await import("../generators/swarm/index.js");
 const { default: AzureGenerator } = await import("../generators/app/index.js");
+const { toBackend } = await import("../generators/pulumi/index.js");
 
 const answers = {
   folderName: "Other",
@@ -192,6 +193,64 @@ describe("yo dzangolab-azure:swarm", () => {
     }
   });
 
+  describe(".env.example", () => {
+    it("makes the backend's names as the backend's defaults do, with the 24-character limits", () => {
+      expect(toBackend("azure-test-swarm")).toEqual({
+        containerName: "azure-test-swarm",
+        keyName: "azure-test-swarm-backend-key",
+        storageAccountName: "azuretestswarm",
+        vaultName: "azure-test-swarm",
+      });
+      expect(toBackend("Production-EU-west-environment")).toMatchObject({
+        storageAccountName: "productioneuwestenvironm",
+        vaultName: "Production-EU-west-envir",
+      });
+    });
+
+    it("writes the backend's variables in .env.example in each project, and none at the top of the swarm's folder", async () => {
+      const result = await runDirectly().withOptions({ backendName: "azure-test-swarm" });
+
+      for (const project of ALL_PROJECTS) {
+        result.assertEqualsFileContent(
+          `azure/${project}/.env.example`,
+          [
+            "# Optional. Copy to .env here, or once in a parent folder of the projects that share this backend.",
+            "AZURE_STORAGE_ACCOUNT=azuretestswarm",
+            "PULUMI_BACKEND_URL=azblob://azure-test-swarm",
+            "PULUMI_SECRETS_PROVIDER=azurekeyvault://azure-test-swarm.vault.azure.net/keys/azure-test-swarm-backend-key",
+            "AZURE_KEYVAULT_AUTH_VIA_CLI=true",
+            "",
+            "PULUMI_CONFIG_PASSPHRASE=",
+            "",
+          ].join("\n"),
+        );
+      }
+      result.assertNoFile(["azure/.env.example", "azure/.envrc.example", "azure/.envrc", "azure/.gitignore"]);
+    });
+
+    it("uses the stack name as the backend's name without the option", async () => {
+      const result = await runDirectly();
+
+      result.assertFileContent("azure/vnet/.env.example", "PULUMI_BACKEND_URL=azblob://staging");
+    });
+
+    it("writes it in a project generated on its own too", async () => {
+      const entraPath = fileURLToPath(new URL("../generators/entra/index.js", import.meta.url));
+      const result = await helpers
+        .run(entraPath)
+        .withAnswers({ folderName: "acme-entra", groupName: "acme", projectName: "acme-entra", stackName: "staging" });
+
+      result.assertFileContent("acme-entra/.env.example", "PULUMI_BACKEND_URL=azblob://staging");
+    });
+
+    it("tells, in the readme, to copy .env.example, then to create each stack with the backend's key", async () => {
+      const result = await runDirectly().withOptions({ backendName: "azure-test-swarm" });
+
+      result.assertFileContent("azure/README.md", "made from the name of the Pulumi backend, `azure-test-swarm`");
+      result.assertFileContent("azure/README.md", 'pulumi stack init --secrets-provider="$PULUMI_SECRETS_PROVIDER" staging');
+    });
+  });
+
   it("turns the internal load balancer on with managers or workers, and off without both", async () => {
     for (const [provisionManagers, provisionWorkers, enabled] of [
       [true, true, "true"],
@@ -229,6 +288,7 @@ describe("yo dzangolab-azure:swarm", () => {
       projectName: "acme-swarm",
       provisionManagers: "true",
       provisionWorkers: "false",
+      backendName: "acme-backend",
       stackName: "staging",
     });
 
