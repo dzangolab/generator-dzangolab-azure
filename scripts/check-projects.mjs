@@ -203,12 +203,14 @@ const generate = async (folder) => {
     projectName: `${PREFIX}-swarm`,
     provisionManagers: "true",
     provisionWorkers: "true",
+    backendName: STACK,
     stackName: STACK,
   });
 
   await helpers.run(BastionGenerator, { resolved: generatorPath("bastion") }).cd(folder).withOptions({
     folderName: "azure/bastion",
     projectName: `${PREFIX}-bastion`,
+    backendName: STACK,
     stackName: STACK,
   });
 
@@ -219,6 +221,7 @@ const generate = async (folder) => {
     members: "alice@example.com",
     owners: "alice@example.com",
     projectName: `${PREFIX}-entra`,
+    backendName: STACK,
     stackName: STACK,
   };
 

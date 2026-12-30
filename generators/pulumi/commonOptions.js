@@ -19,6 +19,9 @@ export const validateFolderName = (folderName) => {
 export const validateStackName = (stackName) =>
   PULUMI_STACK_NAME_PATTERN.test(stackName) ? true : "Invalid Pulumi stack name";
 
+const validateBackendName = (backendName) =>
+  PULUMI_STACK_NAME_PATTERN.test(backendName) ? true : "Invalid Pulumi backend name";
+
 export const buildCommonQuestions = ({ currentFolderName, generatorName }) => [
   {
     default: `${currentFolderName}-${generatorName}`,
@@ -50,9 +53,22 @@ export const buildCommonQuestions = ({ currentFolderName, generatorName }) => [
     type: "input",
     validate: validateStackName,
   },
+  // The backend's own project keeps its state in a local folder, not in a backend.
+  ...(generatorName === "pulumi-azure-backend"
+    ? []
+    : [
+        {
+          default: ({ stackName }) => stackName,
+          message: "Name of the Pulumi backend",
+          name: "backendName",
+          type: "input",
+          validate: validateBackendName,
+        },
+      ]),
 ];
 
-export const toCommonOptions = ({ folderName, otherFolderName, projectName, stackName }) => ({
+export const toCommonOptions = ({ backendName, folderName, otherFolderName, projectName, stackName }) => ({
+  backendName: backendName || stackName,
   folderName: folderName === OTHER_FOLDER_CHOICE ? otherFolderName : folderName,
   projectName,
   stackName,

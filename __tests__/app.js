@@ -53,6 +53,7 @@ describe("yo dzangolab-azure, choosing a generator", () => {
       "projectName",
       "folderName",
       "stackName",
+      "backendName",
     ]);
   });
 

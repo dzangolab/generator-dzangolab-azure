@@ -56,7 +56,7 @@ describe("yo dzangolab-azure:key-vault", () => {
   it("asks only the three common prompts", async () => {
     const result = await runDirectly();
 
-    expect(result.askedQuestions.map((question) => question.name)).toEqual(["projectName", "folderName", "stackName"]);
+    expect(result.askedQuestions.map((question) => question.name)).toEqual(["projectName", "folderName", "stackName", "backendName"]);
   });
 
   it("refuses an invalid stack name, as the common prompts do", async () => {
@@ -315,6 +315,7 @@ describe("yo dzangolab-azure, choosing key vault", () => {
       "projectName",
       "folderName",
       "stackName",
+      "backendName",
     ]);
   });
 

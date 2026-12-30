@@ -80,7 +80,7 @@ describe("yo dzangolab-azure:bastion", () => {
     it("asks only the three common prompts", async () => {
       const result = await runDirectly();
 
-      expect(result.askedQuestions.map((question) => question.name)).toEqual(["projectName", "folderName", "stackName"]);
+      expect(result.askedQuestions.map((question) => question.name)).toEqual(["projectName", "folderName", "stackName", "backendName"]);
     });
 
     it("proposes the current folder's name and bastion as the project name", async () => {
@@ -433,7 +433,7 @@ describe("yo dzangolab-azure, choosing bastion", () => {
   it("asks the menu and the common prompts once, and nothing else", async () => {
     const result = await runThroughTheMenu();
 
-    expect(result.askedQuestions.map((question) => question.name)).toEqual(["generatorName", "projectName", "folderName", "stackName"]);
+    expect(result.askedQuestions.map((question) => question.name)).toEqual(["generatorName", "projectName", "folderName", "stackName", "backendName"]);
   });
 
   it("generates the same project as a direct run, given the same answers", async () => {

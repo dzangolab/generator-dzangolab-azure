@@ -108,6 +108,7 @@ describe("yo dzangolab-azure:resource-group", () => {
       "projectName",
       "folderName",
       "stackName",
+      "backendName",
       "location",
       "resourceGroupName",
     ]);
@@ -236,6 +237,7 @@ describe("yo dzangolab-azure, choosing resource group", () => {
       "projectName",
       "folderName",
       "stackName",
+      "backendName",
       "location",
       "resourceGroupName",
     ]);

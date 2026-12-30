@@ -116,6 +116,7 @@ describe("yo dzangolab-azure:workers", () => {
       "projectName",
       "folderName",
       "stackName",
+      "backendName",
       "minCount",
       "maxCount",
       "defaultCount",
@@ -157,7 +158,7 @@ describe("yo dzangolab-azure:workers", () => {
   it("does not ask the numbers given as options, and writes them", async () => {
     const result = await helpers
       .run(WorkersGenerator, { resolved: workersPath })
-      .withOptions({ ...answers, defaultCount: "4", maxCount: "6", minCount: "2" });
+      .withOptions({ ...answers, backendName: "staging", defaultCount: "4", maxCount: "6", minCount: "2" });
 
     expect(result.askedQuestions).toEqual([]);
     result.assertFileContent("acme-workers/Pulumi.staging.yaml", /^ {2}acme-workers:minCount: 2$/m);
@@ -592,6 +593,7 @@ describe("yo dzangolab-azure, choosing workers", () => {
       "projectName",
       "folderName",
       "stackName",
+      "backendName",
       "minCount",
       "maxCount",
       "defaultCount",
