@@ -218,6 +218,7 @@ const generate = async (folder) => {
 
   // Answered with options, so that nothing is asked; the resource group's prompts take their defaults.
   await helpers.run(SwarmGenerator, { resolved: generatorPath("swarm") }).cd(folder).withOptions({
+    adminGroup: PREFIX,
     defaultCount: 3,
     folderName: "azure",
     managerCount: 3,

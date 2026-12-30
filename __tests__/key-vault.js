@@ -53,10 +53,10 @@ const STACK_OUTPUTS = ["id", "uri", "vaultName"];
 const readGenerated = (result, file) => readFileSync(join(result.cwd, "acme-key-vault", file), "utf8");
 
 describe("yo dzangolab-azure:key-vault", () => {
-  it("asks only the three common prompts", async () => {
+  it("asks the common prompts, then the name of the admins' group", async () => {
     const result = await runDirectly();
 
-    expect(result.askedQuestions.map((question) => question.name)).toEqual(["projectName", "folderName", "stackName", "backendName"]);
+    expect(result.askedQuestions.map((question) => question.name)).toEqual(["projectName", "folderName", "stackName", "backendName", "adminGroup"]);
   });
 
   it("refuses an invalid stack name, as the common prompts do", async () => {
@@ -107,7 +107,7 @@ describe("yo dzangolab-azure:key-vault", () => {
       [
         "config:",
         "  acme-key-vault:adminGroups:",
-        `    - ${basename(result.cwd)}`,
+        `    - "${basename(result.cwd)}"`,
         "  acme-key-vault:name: staging",
         '  acme-key-vault:protect: "true"',
         `  acme-key-vault:resourceGroupStack: ${basename(result.cwd)}-resource-group`,
@@ -117,6 +117,20 @@ describe("yo dzangolab-azure:key-vault", () => {
         "",
       ].join("\n"),
     );
+  });
+
+  it("writes the admins' group typed at the prompt, or given as an option, in the stack config and the readme", async () => {
+    const typed = await runDirectly({ adminGroup: " R&D: admins " });
+    const given = await runDirectly().withOptions({ adminGroup: "acme-users" });
+
+    typed.assertFileContent("acme-key-vault/Pulumi.staging.yaml", 'adminGroups:\n    - "R&D: admins"\n');
+    typed.assertFileContent("acme-key-vault/README.md", "names the Entra group `R&D: admins`");
+    given.assertFileContent("acme-key-vault/Pulumi.staging.yaml", 'adminGroups:\n    - "acme-users"\n');
+    expect(given.askedQuestions.map((question) => question.name)).not.toContain("adminGroup");
+  });
+
+  it("refuses an empty admins' group", async () => {
+    await expect(runDirectly().withOptions({ adminGroup: " " })).rejects.toThrow("adminGroup is empty");
   });
 
   it("generates into a folder that already exists, and keeps the files already there", async () => {
@@ -307,7 +321,7 @@ describe("yo dzangolab-azure, choosing key vault", () => {
     });
   });
 
-  it("asks the menu and the common prompts once, and nothing else", async () => {
+  it("asks the menu, the common prompts and the admins' group once", async () => {
     const result = await runThroughTheMenu();
 
     expect(result.askedQuestions.map((question) => question.name)).toEqual([
@@ -316,6 +330,7 @@ describe("yo dzangolab-azure, choosing key vault", () => {
       "folderName",
       "stackName",
       "backendName",
+      "adminGroup",
     ]);
   });
 

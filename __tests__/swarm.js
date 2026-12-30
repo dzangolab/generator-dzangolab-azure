@@ -93,6 +93,7 @@ describe("yo dzangolab-azure:swarm", () => {
       "otherFolderName",
       "stackName",
       "backendName",
+      "adminGroup",
       "provisionManagers",
       "managerCount",
       "provisionWorkers",
@@ -114,6 +115,7 @@ describe("yo dzangolab-azure:swarm", () => {
       "otherFolderName",
       "stackName",
       "backendName",
+      "adminGroup",
       "provisionManagers",
       "provisionWorkers",
       "location",
@@ -175,7 +177,7 @@ describe("yo dzangolab-azure:swarm", () => {
       await runDirectly({ provisionManagers: true, provisionWorkers: true }).cd(folder);
 
       for (const [project, settings] of Object.entries({
-        "key-vault": ["adminGroups:\n    - azure-test\n"],
+        "key-vault": ["adminGroups:\n    - \"azure-test\"\n"],
         "load-balancer": ["staticIpStack: azure-test-static-ip", "vnetStack: azure-test-vnet"],
         managers: node,
         nfs: ["vnetStack: azure-test-vnet"],
@@ -290,6 +292,14 @@ describe("yo dzangolab-azure:swarm", () => {
     }
   });
 
+  it("asks once for the admins' group, and passes it on to the key vault and the readme", async () => {
+    const result = await runDirectly({ adminGroup: "acme-users" });
+
+    expect(askedNames(result).filter((name) => name === "adminGroup")).toHaveLength(1);
+    result.assertFileContent("azure/key-vault/Pulumi.staging.yaml", 'adminGroups:\n    - "acme-users"\n');
+    result.assertFileContent("azure/README.md", "The Entra group `acme-users`");
+  });
+
   it("passes the number of managers and workers on to their projects", async () => {
     const result = await runDirectly({ defaultCount: 4, managerCount: 5, maxCount: 10, minCount: 2 });
     const prefix = basename(result.cwd);
@@ -303,6 +313,7 @@ describe("yo dzangolab-azure:swarm", () => {
 
   it("takes its answers from options, without asking them again", async () => {
     const result = await runDirectly().withOptions({
+      adminGroup: "acme-users",
       defaultCount: "3",
       folderName: "azure",
       managerCount: "3",
@@ -445,6 +456,7 @@ describe("yo dzangolab-azure, choosing swarm", () => {
       "otherFolderName",
       "stackName",
       "backendName",
+      "adminGroup",
       "provisionManagers",
       "managerCount",
       "provisionWorkers",
