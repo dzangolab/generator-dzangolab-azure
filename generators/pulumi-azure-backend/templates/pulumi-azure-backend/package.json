@@ -3,6 +3,7 @@
   "main": "index.ts",
   "dependencies": {
     "@pulumi/azure-native": "<%= versions.pulumi_azure_native %>",
+    "@pulumi/azuread": "<%= versions.pulumi_azuread %>",
     "@pulumi/command": "<%= versions.pulumi_command %>",
     "@pulumi/pulumi": "<%= versions.pulumi %>"
   },

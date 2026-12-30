@@ -15,7 +15,7 @@ The project creates none of these: they must exist before it runs.
 * The roles of whoever runs the project: see [Running the project](#running-the-project).
 * An Azure resource group, given by `resourceGroupName`. If it does not exist, the project fails before it provisions anything.
 * The passphrase of the project's own secrets: see [The project's own state](#the-projects-own-state).
-* Optionally, the Entra groups of the backends' users, given by `groups`. These are the users who will be using the backend in other Pulumi projects.
+* The users of the backend, who will be using it in other Pulumi projects: either their accounts, for the Entra group that the project creates from `usersGroup`, or existing Entra groups, given by `groups`.
 
 ## The project's own state
 
@@ -96,7 +96,9 @@ To change a backend later, for example to give access to another group:
 4. Set `protect` and `retainOnDelete` to `true`, and run `pulumi up`.
 5. Commit and push `Pulumi.<stack>.yaml` and `.local/`.
 
-To give access to more users, add them to one of the backend's groups instead: this project doesn't need to run.
+To give access to more users, add their emails to `usersGroup.members`, and run `pulumi up`: `protect` and `retainOnDelete` can stay `true`. Don't add them to that group in Entra: once `members` lists anyone, the next `pulumi up` removes the people it doesn't list. An empty list changes nothing: remove the last member in Entra.
+
+For a group given by `groups`, add them to the group instead: this project doesn't need to run.
 
 ### Destroying a backend
 
@@ -104,6 +106,8 @@ To give access to more users, add them to one of the backend's groups instead: t
 2. Select the stack, set `protect` and `retainOnDelete` to `false` and, if the container holds any state, `forceDestroy` to `true`; run `pulumi up`.
 3. Run `pulumi destroy`.
 4. Commit and push `.local/`.
+
+Destroying a backend also deletes the group created from `usersGroup`, and every role given to that group, in this project or elsewhere.
 
 Destroying a backend deletes its storage account, and with it the state of every stack stored in the backend. Soft delete doesn't apply: it only recovers containers and blobs of a storage account that still exists.
 
@@ -151,7 +155,13 @@ After an accidental `pulumi destroy`, and before they are purged, recover the ke
 
 Two sets of people are involved: whoever runs this project, to provision the backend, and the users of the backend, who store the state of their own Pulumi projects in it. See [Permissions](#permissions) for the roles of each.
 
-There are two ways to set them up.
+There are three ways to set them up.
+
+### A group created by this project
+
+Set `usersGroup` to the name, the members and the owners of the group. The project creates the Entra group, and gives it the roles listed in [Using a backend](#using-a-backend), on that backend only. Whoever runs this project is given the roles listed in [Running the project](#running-the-project) by hand.
+
+This is the simplest way to give other developers access to the backend: no group has to exist first. The group has no other role. To provision the resources of their projects, its members also need the roles of those projects, such as those given by the Entra project.
 
 ### One group for both
 
@@ -174,7 +184,7 @@ For a small team whose members already manage all the resources, this is usually
 
 Whoever runs this project is given the roles listed in [Running the project](#running-the-project) by hand, as a user or through a group of their own. The users of the backend are in another group, whose members and permissions are managed by the Entra project: that project gives the group the roles listed in [Using a backend](#using-a-backend), along with its other permissions. `groups` is then left empty.
 
-For now, the Entra project's `roleAssignments` can give **Storage Blob Data Contributor**, scoped to the backend's container, but not **Key Vault Crypto User**, which is not among its roles.
+The Entra project's `roleAssignments` accepts **Storage Blob Data Contributor** and **Key Vault Crypto User**, but gives them on the whole resource group, so on every backend in it.
 
 ### Soft delete
 
@@ -209,10 +219,12 @@ Only the members of the backend's groups, and the users given the same roles som
 
 ```yaml
 config:
-  <%= projectName %>:groups:
-    - 00000000-0000-0000-0000-000000000000
   <%= projectName %>:protect: true
   <%= projectName %>:retainOnDelete: true
+  <%= projectName %>:usersGroup:
+    displayName: acme-backend-users
+    members: ["alice@acme.com", "bob@acme.com"]
+    owners: ["alice@acme.com"]
 ```
 
 ### Settings
@@ -223,7 +235,7 @@ config:
 | `containerDeleteRetentionDays` | number | `7` | Number of days, from 1 to 365, during which Azure keeps a deleted container before deleting it for good. |
 | `containerName` | string | `name` | Name of the blob container. If the container of an existing backend has another name, set `containerName` to it: a change of `containerName` replaces the container. |
 | `forceDestroy` | boolean | `false` | Delete the container even when it holds state. When `false`, deleting a backend whose container holds state fails. |
-| `groups` | list of strings | `[]` | Object IDs of the Entra groups whose members can use the generated backend. The groups must already exist. When empty, the project gives no access to the backend: see [Using a backend](#using-a-backend). |
+| `groups` | list of strings | `[]` | Object IDs of the Entra groups whose members can use the generated backend. The groups must already exist. When it is empty and `usersGroup` is not set, the project gives no access to the backend: see [Using a backend](#using-a-backend). |
 | `keyDeletionWindow` | number | `30` | Number of days, from 7 to 90, during which Azure keeps the key vault and its key once they are deleted. |
 | `location` | string | `germanywestcentral` | Azure region of the storage account and of the key vault. |
 | `lock` | boolean | `false` | Add a `CanNotDelete` lock to the storage account. When `true`, whoever runs the project needs Owner or User Access Administrator: see [Locks](#locks). |
@@ -233,13 +245,14 @@ config:
 | `retainOnDelete` | boolean | `false` | Keep the resources in Azure when they are deleted from the stack. |
 | `secretsProvider` | string | `azurekv` | Secrets provider of the stacks stored in the backend: `azurekv`, for a key vault and a key, or `passphrase`. |
 | `storageAccountName` | string | `name`, lowercased, without the characters other than letters and digits, truncated to 24 characters | Name of the storage account. Set it when two stacks would get the same name, or when the name is already taken in Azure. |
+| `usersGroup` | object | None | Entra group to create for the users of the backend: `displayName` (required), and `members` and `owners`, as emails. Each email must have an account: if one has none, the project fails before it provisions anything. Without `owners`, whoever creates the group is its owner. |
 | `vaultName` | string | `name`, truncated to 24 characters | Name of the key vault. Set it when two stacks would get the same vault name, or when the name is already taken in Azure. |
 
 The generated stack config sets `protect` and `retainOnDelete` to `false`: set them to `true` once the backend is provisioned. See [Provisioning a backend](#provisioning-a-backend).
 
 Storage account and key vault names are global to Azure and limited to 24 characters, hence the truncated defaults. Storage account names also allow only lowercase letters and digits: the name `production-eu` gives the storage account `productioneu` and the vault `production-eu`.
 
-Groups are given by object ID, not by name, so the project doesn't need to look them up in Entra. Find a group's object ID with `az ad group show --group <name> --query id -o tsv`.
+The groups in `groups` are given by object ID, not by name, so the project doesn't need to look them up in Entra. Find a group's object ID with `az ad group show --group <name> --query id -o tsv`.
 
 ## Provisioned resources
 
@@ -248,12 +261,15 @@ Groups are given by object ID, not by name, so the project doesn't need to look 
 | Storage account | `storageAccountName` | Standard, locally redundant, in `location`, with no public access to blobs, and soft delete for blobs and containers. |
 | Management lock | `<name>-backend-lock` | `CanNotDelete` lock on the storage account. Only when `lock` is `true`. |
 | Blob container | `containerName` | The backend, in the storage account, with no public access. |
+| Entra group | `usersGroup.displayName` | A security group, with its members and owners. Only when `usersGroup` is set. |
 | Role assignment | `<name>-backend-<group>` | One per group: **Storage Blob Data Contributor** on the container, to read and write the state. |
 | Key vault | `vaultName` | Standard SKU, in `location`, with Azure RBAC authorization and soft delete. Only with the `azurekv` secrets provider. |
 | Role assignment | `<name>-backend-kv-<group>` | One per group: **Key Vault Crypto User** on the key vault, to encrypt and decrypt secrets. Only with the `azurekv` secrets provider. |
 | Key | `<name>-backend-key` | RSA 2048-bit key, in the key vault, used as the secrets provider. Only with the `azurekv` secrets provider. |
 
-The stack also holds an Azure provider, `azure`, set to `AZURE_SUBSCRIPTION_ID` and `AZURE_TENANT_ID`, and a local command, `<name>-backend-container-check`, which creates nothing: when the container is deleted, it first checks with the Azure CLI that the container holds no state, unless `forceDestroy` is `true`.
+In the names of the role assignments, `<group>` is the object ID of a group in `groups`, or `users` for the group created from `usersGroup`.
+
+The stack also holds an Azure provider, `azure`, set to `AZURE_SUBSCRIPTION_ID` and `AZURE_TENANT_ID`, with `usersGroup` an Entra provider, `entra`, set to `AZURE_TENANT_ID`, and a local command, `<name>-backend-container-check`, which creates nothing: when the container is deleted, it first checks with the Azure CLI that the container holds no state, unless `forceDestroy` is `true`.
 
 ## Stack outputs
 
@@ -280,6 +296,8 @@ These are the only roles set up by hand: this project can't give them to itself.
 | Role Based Access Control Administrator, limited to assigning **Storage Blob Data Contributor** and **Key Vault Crypto User** | The resource group `resourceGroupName` | Give the backends' groups their roles. |
 | Owner or User Access Administrator | The resource group `resourceGroupName` | Create and delete the storage accounts' locks. Only when `lock` is `true`. |
 
+With `usersGroup`, whoever runs the project also needs permission to create an Entra group. A member account has it, unless the tenant disables "Users can create security groups": it then needs Groups Administrator or User Administrator. A guest account also needs permission to search the directory, such as the Directory Readers role. To change the group later, they must be one of its owners, or have one of these administrator roles: include them in `owners`.
+
 All are control-plane roles: the project's own state is local, so running the project needs no data-plane role.
 
 Administrators don't automatically have these roles:
@@ -293,13 +311,13 @@ An Owner or a Contributor can also read a storage account's access keys, and Pul
 
 ### Using a backend
 
-The project gives the following roles to each group in `groups`, on that backend only. Nothing else is needed for the members of those groups to store the state of their own projects in the backend:
+The project gives the following roles to the group created from `usersGroup`, and to each group in `groups`, on that backend only. Nothing else is needed for the members of those groups to store the state of their own projects in the backend:
 
 | Role | Scope | Purpose |
 |------|-------|---------|
 | Key Vault Crypto User | The backend's key vault | Encrypt and decrypt the secrets of the stacks stored in the backend. |
 | Storage Blob Data Contributor | The backend's container | Read and write the state of the stacks stored in the backend. |
 
-When `groups` is empty, the project gives these roles to no one, and nobody can use the backend until they are given some other way, for example by the Entra project: see [Who can use the generated backend](#who-can-use-the-generated-backend).
+When `groups` is empty and `usersGroup` is not set, the project gives these roles to no one, and nobody can use the backend until they are given some other way, for example by the Entra project: see [Who can use the generated backend](#who-can-use-the-generated-backend).
 
 These roles only give access to the backend. The roles to provision the resources of the other projects, such as a swarm's, come from elsewhere, such as the Entra project.

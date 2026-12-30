@@ -5,6 +5,12 @@ const SECRETS_PROVIDERS = ["azurekv", "passphrase"];
 // Storage account and key vault names are global to Azure, and limited to 24 characters.
 const MAX_NAME_LENGTH = 24;
 
+export type UsersGroupConfig = {
+  displayName: string;
+  members?: string[];
+  owners?: string[];
+};
+
 export const getConfig = async () => {
   const stackConfig = new Config();
 
@@ -30,9 +36,20 @@ export const getConfig = async () => {
       name.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, MAX_NAME_LENGTH),
     subscriptionId: getEnvironmentVariable("AZURE_SUBSCRIPTION_ID"),
     tenantId: getEnvironmentVariable("AZURE_TENANT_ID"),
+    usersGroup: getUsersGroup(stackConfig),
     vaultName: stackConfig.get("vaultName") || name.slice(0, MAX_NAME_LENGTH),
   };
 };
+
+function getUsersGroup(stackConfig: Config): UsersGroupConfig | undefined {
+  const usersGroup = stackConfig.getObject<UsersGroupConfig>("usersGroup");
+
+  if (usersGroup && !usersGroup.displayName) {
+    throw new Error("usersGroup.displayName is not set");
+  }
+
+  return usersGroup;
+}
 
 function getEnvironmentVariable(variableName: string): string {
   const value = process.env[variableName];

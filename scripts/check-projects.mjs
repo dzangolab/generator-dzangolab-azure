@@ -97,10 +97,33 @@ const EXPECTED = {
       "azure-native:storage:StorageAccount": 1,
     },
   },
+  // With a group for the users of the backend: the group, its provider, and its roles on the container and the vault.
+  "pulumi-azure-backend": {
+    outputs: [
+      "containerName",
+      "pulumiBackendLoginCommand",
+      "pulumiBackendUrl",
+      "pulumiSecretsProviderUrl",
+      "pulumiStackInitCommand",
+      "storageAccountName",
+    ],
+    resources: {
+      "azure-native:authorization:RoleAssignment": 2,
+      "azure-native:keyvault:Key": 1,
+      "azure-native:keyvault:Vault": 1,
+      "azure-native:storage:BlobContainer": 1,
+      "azure-native:storage:BlobServiceProperties": 1,
+      "azure-native:storage:StorageAccount": 1,
+      "azuread:index/group:Group": 1,
+      "command:local:Command": 1,
+      "pulumi:providers:azure-native": 1,
+      "pulumi:providers:azuread": 1,
+    },
+  },
   // With the generated config: no groups, so no role assignments; no lock; the azurekv secrets provider, so a
   // key vault and a key. The provider pins the subscription and tenant of .envrc, and the local command refuses
   // to delete a container that still holds state, unless forceDestroy: neither creates anything in Azure.
-  "pulumi-azure-backend": {
+  "pulumi-azure-backend-no-group": {
     outputs: [
       "containerName",
       "pulumiBackendLoginCommand",
@@ -232,10 +255,22 @@ const generate = async (folder) => {
     .cd(folder)
     .withOptions({ ...entraOptions, folderName: "azure/entra-no-resource-group", resourceGroup: "none" });
 
+  const backendOptions = {
+    members: "alice@example.com",
+    owners: "alice@example.com",
+    projectName: `${PREFIX}-pulumi-azure-backend`,
+    stackName: STACK,
+  };
+
   await helpers
     .run(BackendGenerator, { resolved: generatorPath("pulumi-azure-backend") })
     .cd(folder)
-    .withOptions({ folderName: "azure/pulumi-azure-backend", projectName: `${PREFIX}-pulumi-azure-backend`, stackName: STACK });
+    .withOptions({ ...backendOptions, folderName: "azure/pulumi-azure-backend", groupName: `${PREFIX}-backend-users` });
+
+  await helpers
+    .run(BackendGenerator, { resolved: generatorPath("pulumi-azure-backend") })
+    .cd(folder)
+    .withOptions({ ...backendOptions, folderName: "azure/pulumi-azure-backend-no-group", groupName: "" });
 };
 
 // One set of packages for every project, beside them: Node finds them in the parent folder.
