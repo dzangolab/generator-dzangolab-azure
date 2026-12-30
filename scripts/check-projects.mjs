@@ -259,6 +259,7 @@ const generate = async (folder) => {
     members: "alice@example.com",
     owners: "alice@example.com",
     projectName: `${PREFIX}-pulumi-azure-backend`,
+    resourceGroupName: "pulumi-backends",
     stackName: STACK,
   };
 
