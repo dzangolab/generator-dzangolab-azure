@@ -3,10 +3,11 @@ import { ManagementLockByScope, RoleAssignment } from "@pulumi/azure-native/auth
 import { Key, Vault } from "@pulumi/azure-native/keyvault";
 import { getResourceGroup } from "@pulumi/azure-native/resources";
 import { BlobContainer, BlobServiceProperties, StorageAccount } from "@pulumi/azure-native/storage";
+import { Group, getUser, Provider as EntraProvider } from "@pulumi/azuread";
 import { local } from "@pulumi/command";
-import { interpolate, Output, Resource } from "@pulumi/pulumi";
+import { Input, interpolate, Output, Resource } from "@pulumi/pulumi";
 
-import { getConfig } from "./config";
+import { getConfig, UsersGroupConfig } from "./config";
 
 // The built-in roles given to the backend's groups.
 const KEY_VAULT_CRYPTO_USER_ROLE_ID = "12338af0-0e69-4776-bea7-57ae8d297424";
@@ -39,11 +40,39 @@ export = async () => {
 
   await checkResourceGroup(config.resourceGroupName, provider);
 
+  // Declares the group only once every email is found, before any other resource.
+  const createUsersGroup = async ({ displayName, members = [], owners = [] }: UsersGroupConfig) => {
+    const entraProvider = new EntraProvider("entra", { tenantId: config.tenantId });
+    const [memberIds, ownerIds] = await Promise.all([
+      findUserIds(members, entraProvider),
+      findUserIds(owners, entraProvider),
+    ]);
+
+    return new Group(
+      `${config.name}-backend-users`,
+      {
+        displayName,
+        securityEnabled: true,
+        ...(memberIds.length > 0 && { members: memberIds }),
+        ...(ownerIds.length > 0 && { owners: ownerIds }),
+      },
+      { protect: config.protect, provider: entraProvider, retainOnDelete: config.retainOnDelete }
+    );
+  };
+
+  const usersGroup = config.usersGroup && (await createUsersGroup(config.usersGroup));
+
   const options = {
     protect: config.protect,
     provider,
     retainOnDelete: config.retainOnDelete,
   };
+
+  // `name` ends the names of the group's role assignments: an object ID, or "users" for the project's own group.
+  const groups: { name: string; principalId: Input<string> }[] = [
+    ...config.groups.map((objectId) => ({ name: objectId, principalId: objectId })),
+    ...(usersGroup ? [{ name: "users", principalId: usersGroup.objectId }] : []),
+  ];
 
   const roleDefinitionId = (roleId: string) =>
     `/subscriptions/${config.subscriptionId}/providers/Microsoft.Authorization/roleDefinitions/${roleId}`;
@@ -85,12 +114,12 @@ export = async () => {
     { ...options, dependsOn: [blobServiceProperties] }
   );
 
-  const containerRoleAssignments = config.groups.map(
-    (group) =>
+  const containerRoleAssignments = groups.map(
+    ({ name, principalId }) =>
       new RoleAssignment(
-        `${config.name}-backend-${group}`,
+        `${config.name}-backend-${name}`,
         {
-          principalId: group,
+          principalId,
           principalType: "Group",
           roleDefinitionId: roleDefinitionId(STORAGE_BLOB_DATA_CONTRIBUTOR_ROLE_ID),
           scope: container.id,
@@ -160,11 +189,11 @@ export = async () => {
         options
       );
 
-      for (const group of config.groups) {
+      for (const { name, principalId } of groups) {
         new RoleAssignment(
-          `${config.name}-backend-kv-${group}`,
+          `${config.name}-backend-kv-${name}`,
           {
-            principalId: group,
+            principalId,
             principalType: "Group",
             roleDefinitionId: roleDefinitionId(KEY_VAULT_CRYPTO_USER_ROLE_ID),
             scope: vault.id,
@@ -199,6 +228,27 @@ export = async () => {
 
   return outputs;
 };
+
+// The Entra provider's two messages for an email with no user.
+const NO_USER_MESSAGE = /User with UPN .* was not found|User not found with mail/;
+
+// The user principal name first, then the mail address, which finds guest accounts.
+async function findUserId(email: string, provider: EntraProvider): Promise<string> {
+  for (const query of [{ userPrincipalName: email }, { mail: email }]) {
+    try {
+      return (await getUser(query, { provider })).objectId;
+    } catch (error) {
+      if (!NO_USER_MESSAGE.test((error as Error).message)) {
+        throw error;
+      }
+    }
+  }
+
+  throw new Error(`No user has the email ${email}: create the account, or correct usersGroup`);
+}
+
+const findUserIds = (emails: string[], provider: EntraProvider) =>
+  Promise.all(emails.map((email) => findUserId(email, provider)));
 
 // Fails, before any resource is created, when the resource group does not exist: the project
 // does not create it.

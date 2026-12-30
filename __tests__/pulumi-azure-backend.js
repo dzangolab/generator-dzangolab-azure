@@ -54,6 +54,7 @@ const SETTINGS = [
   "retainOnDelete",
   "secretsProvider",
   "storageAccountName",
+  "usersGroup",
   "vaultName",
 ];
 
@@ -83,10 +84,40 @@ const tableNames = (markdown, heading, nextHeading) => {
 };
 
 describe("yo dzangolab-azure:pulumi-azure-backend", () => {
-  it("asks only the three common prompts", async () => {
+  it("asks the three common prompts, then the name of the users' group, and nothing about a group with no name", async () => {
     const result = await runDirectly();
 
-    expect(result.askedQuestions.map((question) => question.name)).toEqual(["projectName", "folderName", "stackName"]);
+    expect(result.askedQuestions.map((question) => question.name)).toEqual([
+      "projectName",
+      "folderName",
+      "stackName",
+      "groupName",
+    ]);
+  });
+
+  it("asks the owners and the members of the group once it has a name, and writes them into the stack config", async () => {
+    const result = await runDirectly({ groupName: " acme-users ", members: "a@acme.com, b@acme.com", owners: "a@acme.com" });
+
+    expect(result.askedQuestions.map((question) => question.name).slice(3)).toEqual(["groupName", "owners", "members"]);
+    result.assertFileContent(
+      `${FOLDER}/Pulumi.production.yaml`,
+      [
+        "  acme-pulumi-azure-backend:usersGroup:",
+        '    displayName: "acme-users"',
+        '    members: ["a@acme.com","b@acme.com"]',
+        '    owners: ["a@acme.com"]',
+        "",
+      ].join("\n"),
+    );
+  });
+
+  it("takes the group from options, without asking anything", async () => {
+    const result = await helpers
+      .run(PulumiAzureBackendGenerator, { resolved: backendPath })
+      .withOptions({ ...answers, groupName: "acme-users", members: "a@acme.com", owners: "" });
+
+    expect(result.askedQuestions).toEqual([]);
+    result.assertFileContent(`${FOLDER}/Pulumi.production.yaml`, '    members: ["a@acme.com"]\n    owners: []\n');
   });
 
   it("refuses an invalid stack name, as the common prompts do", async () => {
@@ -144,19 +175,19 @@ describe("yo dzangolab-azure:pulumi-azure-backend", () => {
     );
   });
 
-  it("writes the base generator's versions into package.json, without @pulumi/azuread", async () => {
+  it("writes the base generator's versions into package.json", async () => {
     const result = await runDirectly();
     const { versions } = result.generator.options;
 
     result.assertJsonFileContent(`${FOLDER}/package.json`, {
       dependencies: {
         "@pulumi/azure-native": versions.pulumi_azure_native,
+        "@pulumi/azuread": versions.pulumi_azuread,
         "@pulumi/command": versions.pulumi_command,
         "@pulumi/pulumi": versions.pulumi,
       },
       devDependencies: { "@types/node": versions.types_node, typescript: versions.typescript },
     });
-    result.assertNoFileContent(`${FOLDER}/package.json`, "@pulumi/azuread");
   });
 
   it("generates into a folder that already exists, and keeps the files already there", async () => {
@@ -372,15 +403,15 @@ describe("yo dzangolab-azure:pulumi-azure-backend", () => {
       result.assertFileContent(
         `${FOLDER}/index.ts`,
         [
-          "        `${config.name}-backend-${group}`,",
+          "        `${config.name}-backend-${name}`,",
           "        {",
-          "          principalId: group,",
+          "          principalId,",
           '          principalType: "Group",',
           "          roleDefinitionId: roleDefinitionId(STORAGE_BLOB_DATA_CONTRIBUTOR_ROLE_ID),",
           "          scope: container.id,",
         ].join("\n"),
       );
-      result.assertFileContent(`${FOLDER}/index.ts`, "const containerRoleAssignments = config.groups.map(");
+      result.assertFileContent(`${FOLDER}/index.ts`, "const containerRoleAssignments = groups.map(");
     });
 
     it("creates the key vault, Key Vault Crypto User for each group and the key, only with the azurekv secrets provider", async () => {
@@ -390,7 +421,7 @@ describe("yo dzangolab-azure:pulumi-azure-backend", () => {
 
       expect(azurekv).toContain("new Vault(");
       expect(azurekv).toContain("new Key(");
-      expect(azurekv).toContain("`${config.name}-backend-kv-${group}`,");
+      expect(azurekv).toContain("`${config.name}-backend-kv-${name}`,");
       expect(azurekv).toContain("roleDefinitionId: roleDefinitionId(KEY_VAULT_CRYPTO_USER_ROLE_ID),");
       expect(azurekv).toContain("scope: vault.id,");
       result.assertFileContent(
@@ -427,14 +458,19 @@ describe("yo dzangolab-azure:pulumi-azure-backend", () => {
       result.assertFileContent(`${FOLDER}/index.ts`, 'properties: { keySize: 2048, kty: "RSA" },');
     });
 
-    it("gives no role when groups is empty: one role assignment per group, and no other principal", async () => {
+    it("gives roles only to the groups in groups and to the group of usersGroup", async () => {
       const result = await runDirectly();
       const indexTs = readGenerated(result, "index.ts");
 
       expect(indexTs.match(/new RoleAssignment\(/g)).toHaveLength(2);
-      expect(indexTs.match(/principalId: group,/g)).toHaveLength(2);
-      result.assertFileContent(`${FOLDER}/index.ts`, "config.groups.map(");
-      result.assertFileContent(`${FOLDER}/index.ts`, "for (const group of config.groups) {");
+      expect(indexTs.match(/ principalId,/g)).toHaveLength(2);
+      result.assertFileContent(
+        `${FOLDER}/index.ts`,
+        [
+          "    ...config.groups.map((objectId) => ({ name: objectId, principalId: objectId })),",
+          '    ...(usersGroup ? [{ name: "users", principalId: usersGroup.objectId }] : []),',
+        ].join("\n"),
+      );
     });
 
     it("returns the manual's stack outputs", async () => {
@@ -537,7 +573,7 @@ describe("yo dzangolab-azure, choosing Pulumi azure backend", () => {
     });
   });
 
-  it("asks the menu and the common prompts once, and nothing else", async () => {
+  it("asks the menu and the common prompts once, then the name of the users' group", async () => {
     const result = await runThroughTheMenu();
 
     expect(result.askedQuestions.map((question) => question.name)).toEqual([
@@ -545,6 +581,7 @@ describe("yo dzangolab-azure, choosing Pulumi azure backend", () => {
       "projectName",
       "folderName",
       "stackName",
+      "groupName",
     ]);
   });
 

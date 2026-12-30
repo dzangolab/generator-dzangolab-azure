@@ -2,3 +2,9 @@ config:
   <%= projectName %>:groups: []
   <%= projectName %>:protect: false
   <%= projectName %>:retainOnDelete: false
+<% if (groupName) { -%>
+  <%= projectName %>:usersGroup:
+    displayName: <%- JSON.stringify(groupName) %>
+    members: <%- JSON.stringify(members) %>
+    owners: <%- JSON.stringify(owners) %>
+<% } -%>
