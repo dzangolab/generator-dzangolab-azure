@@ -104,7 +104,7 @@ describe("yo dzangolab-azure:secrets", () => {
   it("asks only the three common prompts", async () => {
     const result = await runDirectly();
 
-    expect(result.askedQuestions.map((question) => question.name)).toEqual(["projectName", "folderName", "stackName"]);
+    expect(result.askedQuestions.map((question) => question.name)).toEqual(["projectName", "folderName", "stackName", "backendName"]);
   });
 
   it("generates the Pulumi project in the chosen folder, with the stack config named after the stack", async () => {
@@ -358,6 +358,7 @@ describe("yo dzangolab-azure, choosing secrets", () => {
       "projectName",
       "folderName",
       "stackName",
+      "backendName",
     ]);
   });
 

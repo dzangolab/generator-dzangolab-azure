@@ -77,7 +77,7 @@ describe("yo dzangolab-azure:ansible", () => {
   it("asks only the three common prompts", async () => {
     const result = await runDirectly();
 
-    expect(result.askedQuestions.map((question) => question.name)).toEqual(["projectName", "folderName", "stackName"]);
+    expect(result.askedQuestions.map((question) => question.name)).toEqual(["projectName", "folderName", "stackName", "backendName"]);
   });
 
   it("writes a .gitignore and a sub-folder named after the stack, with no Pulumi files", async () => {

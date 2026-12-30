@@ -64,7 +64,7 @@ describe("yo dzangolab-azure:load-balancer", () => {
   it("asks only the three common prompts", async () => {
     const result = await runDirectly();
 
-    expect(result.askedQuestions.map((question) => question.name)).toEqual(["projectName", "folderName", "stackName"]);
+    expect(result.askedQuestions.map((question) => question.name)).toEqual(["projectName", "folderName", "stackName", "backendName"]);
   });
 
   it("generates the Pulumi project in the chosen folder, with the stack config named after the stack", async () => {
@@ -113,7 +113,7 @@ describe("yo dzangolab-azure:load-balancer", () => {
     for (const [option, written] of [[false, "false"], ["false", "false"], [true, "true"], ["true", "true"]]) {
       const result = await runDirectly().withOptions({ enableInternalLb: option });
 
-      expect(result.askedQuestions.map((question) => question.name)).toEqual(["projectName", "folderName", "stackName"]);
+      expect(result.askedQuestions.map((question) => question.name)).toEqual(["projectName", "folderName", "stackName", "backendName"]);
       result.assertFileContent("acme-load-balancer/Pulumi.staging.yaml", `  acme-load-balancer:enableInternalLb: "${written}"`);
     }
   });
@@ -360,6 +360,7 @@ describe("yo dzangolab-azure, choosing load balancer", () => {
       "projectName",
       "folderName",
       "stackName",
+      "backendName",
     ]);
   });
 

@@ -20,16 +20,22 @@ Provisions an NFS file share on Azure: one storage account for each stack, with 
 npm install
 ```
 
+* To use the Pulumi backend `<%= backendName %>`, copy `.env.example` to `.env`, here or once in a parent folder, and check its values. [direnv](https://direnv.net/) loads `.env` if `load_dotenv` is turned on in `~/.config/direnv/direnv.toml`. Then run:
+
+```bash
+direnv allow
+```
+
 * Set the default organization
 
 ```bash
 pulumi org set-default {your organization}
 ```
 
-* Create the stack. Its config, `Pulumi.<%= stackName %>.yaml`, is already generated.
+* Create the stack. Its config, `Pulumi.<%= stackName %>.yaml`, is already generated. `--secrets-provider` encrypts its secrets with the backend's key: if `PULUMI_SECRETS_PROVIDER` is not set, a self-managed backend uses a passphrase instead.
 
 ```bash
-pulumi stack init <%= stackName %>
+pulumi stack init --secrets-provider="$PULUMI_SECRETS_PROVIDER" <%= stackName %>
 ```
 
 * Check the settings in `Pulumi.<%= stackName %>.yaml`:

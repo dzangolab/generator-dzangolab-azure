@@ -54,7 +54,6 @@ class PulumiGenerator extends Generator {
       desc: "Pulumi stack to create the config for"
     });
 
-    // Not prompted: .env is optional. A backend is usually named after the stack.
     this.option("backendName", {
       type: String,
       required: false,
@@ -67,7 +66,7 @@ class PulumiGenerator extends Generator {
     await this.fs.copyTplAsync(
       ENV_EXAMPLE,
       this.destinationPath(this.props.folderName, ".env.example"),
-      toBackend(this.options.backendName || this.props.stackName),
+      toBackend(this.props.backendName),
     );
   }
 

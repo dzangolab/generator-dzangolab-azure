@@ -51,6 +51,7 @@ describe("yo dzangolab-azure:entra", () => {
       "projectName",
       "folderName",
       "stackName",
+      "backendName",
       "groupName",
       "groupObjectId",
       "owners",
@@ -181,6 +182,7 @@ describe("yo dzangolab-azure:entra", () => {
 
   it("takes its answers from options, without asking them again", async () => {
     const result = await helpers.run(EntraGenerator, { resolved: entraPath }).withOptions({
+      backendName: "staging",
       ...answers,
       dockerSwarm: "false",
       resourceGroupName: "rg-acme",

@@ -72,7 +72,6 @@ export default class SwarmGenerator extends Generator {
     this.option("folderName", { type: String, desc: "Folder the projects are generated in, inside the current folder" });
     this.option("projectName", { type: String, desc: "Name of the collection, the title of its readme" });
     this.option("stackName", { type: String, desc: "Pulumi stack every project creates the config for" });
-    // Not prompted: .env is optional.
     this.option("backendName", { type: String, desc: "Name of the Pulumi backend: by default, the name of the stack" });
     // Strings, so that "false" stays false: `_optionOrPrompt` turns it into false for a confirm question.
     this.option("provisionManagers", { type: String, desc: "true or false: generate the managers project" });
@@ -108,7 +107,6 @@ export default class SwarmGenerator extends Generator {
 
     this.props = {
       ...commonOptions,
-      backendName: this.options.backendName || commonOptions.stackName,
       managerCount,
       provisionManagers,
       provisionWorkers,

@@ -13,13 +13,28 @@ const questions = buildCommonQuestions({ currentFolderName: "infra", generatorNa
 const findQuestion = (name) => questions.find((question) => question.name === name);
 
 describe("buildCommonQuestions", () => {
-  it("asks the project name, the folder name and the stack name, in that order", () => {
+  it("asks the project name, the folder name, the stack name and the backend name, in that order", () => {
     expect(questions.map((question) => question.name)).toEqual([
       "projectName",
       "folderName",
       "otherFolderName",
       "stackName",
+      "backendName",
     ]);
+  });
+
+  it("proposes the stack name as the backend name, and refuses an invalid one", () => {
+    const { default: defaultName, validate } = findQuestion("backendName");
+
+    expect(defaultName({ stackName: "staging" })).toBe("staging");
+    expect(validate("dec-28-backend")).toBe(true);
+    expect(validate("my backend")).toBe("Invalid Pulumi backend name");
+  });
+
+  it("does not ask the backend's own project for a backend name", () => {
+    const names = buildCommonQuestions({ currentFolderName: "infra", generatorName: "pulumi-azure-backend" }).map(({ name }) => name);
+
+    expect(names).not.toContain("backendName");
   });
 
   it("proposes the current folder's name, a hyphen and the generator's name as the project name", () => {
@@ -56,7 +71,7 @@ describe("buildCommonQuestions", () => {
 describe("buildCommonQuestions, for a generator given the answers as options", () => {
   it("asks none of them again", async () => {
     const prompt = jest.fn(async () => ({}));
-    const generator = { options: { folderName: "infra-rg", projectName: "infra-resource-group", stackName: "prod" }, prompt };
+    const generator = { options: { backendName: "infra", folderName: "infra-rg", projectName: "infra-resource-group", stackName: "prod" }, prompt };
 
     await optionOrPrompt.call(generator, questions);
 
@@ -89,6 +104,7 @@ describe("validateStackName", () => {
 describe("toCommonOptions", () => {
   it("passes the chosen folder name on", () => {
     expect(toCommonOptions({ folderName: "resource-group", projectName: "infra-resource-group", stackName: "prod" })).toEqual({
+      backendName: "prod",
       folderName: "resource-group",
       projectName: "infra-resource-group",
       stackName: "prod",

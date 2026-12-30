@@ -64,16 +64,22 @@ Some projects assign roles to the resources that they provision. The member who 
 npm install
 ```
 
+* To use the Pulumi backend `<%= backendName %>`, copy `.env.example` to `.env`, here or once in a parent folder, and check its values. [direnv](https://direnv.net/) loads `.env` if `load_dotenv` is turned on in `~/.config/direnv/direnv.toml`. Then run:
+
+```bash
+direnv allow
+```
+
 * Set the default organization
 
 ```bash
 pulumi org set-default {your organization}
 ```
 
-* Create the stack. Its config, `Pulumi.<%= stackName %>.yaml`, is already generated.
+* Create the stack. Its config, `Pulumi.<%= stackName %>.yaml`, is already generated. `--secrets-provider` encrypts its secrets with the backend's key: if `PULUMI_SECRETS_PROVIDER` is not set, a self-managed backend uses a passphrase instead.
 
 ```bash
-pulumi stack init <%= stackName %>
+pulumi stack init --secrets-provider="$PULUMI_SECRETS_PROVIDER" <%= stackName %>
 ```
 
 * Check the settings in `Pulumi.<%= stackName %>.yaml`.<% if (noResourceGroup) { %> It has no resource group yet, so the group gets no Azure roles: see [Add the resource group later](#add-the-resource-group-later).<% } else if (!resourceGroupName) { %> `resourceGroupStack` refers to `<%- resourceGroupStack %>`. This stack must exist before you run `pulumi up`, otherwise the project fails with "unknown stack".<% } else { %> The resource group `<%- resourceGroupName %>` must exist before you run `pulumi up`.<% } %>

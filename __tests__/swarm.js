@@ -92,6 +92,7 @@ describe("yo dzangolab-azure:swarm", () => {
       "folderName",
       "otherFolderName",
       "stackName",
+      "backendName",
       "provisionManagers",
       "managerCount",
       "provisionWorkers",
@@ -112,6 +113,7 @@ describe("yo dzangolab-azure:swarm", () => {
       "folderName",
       "otherFolderName",
       "stackName",
+      "backendName",
       "provisionManagers",
       "provisionWorkers",
       "location",
@@ -228,7 +230,7 @@ describe("yo dzangolab-azure:swarm", () => {
       result.assertNoFile(["azure/.env.example", "azure/.envrc.example", "azure/.envrc", "azure/.gitignore"]);
     });
 
-    it("uses the stack name as the backend's name without the option", async () => {
+    it("uses the stack name as the backend's name by default", async () => {
       const result = await runDirectly();
 
       result.assertFileContent("azure/vnet/.env.example", "PULUMI_BACKEND_URL=azblob://staging");
@@ -241,6 +243,27 @@ describe("yo dzangolab-azure:swarm", () => {
         .withAnswers({ folderName: "acme-entra", groupName: "acme", projectName: "acme-entra", stackName: "staging" });
 
       result.assertFileContent("acme-entra/.env.example", "PULUMI_BACKEND_URL=azblob://staging");
+    });
+
+    it("uses the backend name typed at the prompt, for the swarm and through the menu", async () => {
+      const appPath = fileURLToPath(new URL("../generators/app/index.js", import.meta.url));
+      const vnetAnswers = { folderName: "vnet", generatorName: "vnet", projectName: "acme-vnet", stackName: "staging" };
+      const swarm = await runDirectly({ backendName: "acme-backend" });
+      const vnet = await helpers.run(appPath).withAnswers({ ...vnetAnswers, backendName: "acme-backend" });
+
+      swarm.assertFileContent("azure/vnet/.env.example", "PULUMI_BACKEND_URL=azblob://acme-backend");
+      vnet.assertFileContent("vnet/.env.example", "PULUMI_BACKEND_URL=azblob://acme-backend");
+    });
+
+    it("creates the stack with the backend's key in each project's readme", async () => {
+      const result = await runDirectly();
+
+      for (const project of ALL_PROJECTS.filter((name) => name !== "ansible")) {
+        result.assertFileContent(
+          `azure/${project}/README.md`,
+          'pulumi stack init --secrets-provider="$PULUMI_SECRETS_PROVIDER" staging',
+        );
+      }
     });
 
     it("tells, in the readme, to copy .env.example, then to create each stack with the backend's key", async () => {
@@ -421,6 +444,7 @@ describe("yo dzangolab-azure, choosing swarm", () => {
       "folderName",
       "otherFolderName",
       "stackName",
+      "backendName",
       "provisionManagers",
       "managerCount",
       "provisionWorkers",

@@ -96,6 +96,7 @@ describe("yo dzangolab-azure:managers", () => {
       "projectName",
       "folderName",
       "stackName",
+      "backendName",
       "managerCount",
     ]);
   });
@@ -134,7 +135,7 @@ describe("yo dzangolab-azure:managers", () => {
   it("does not ask how many managers when it is given as an option", async () => {
     const result = await helpers
       .run(ManagersGenerator, { resolved: managersPath })
-      .withOptions({ ...answers, managerCount: "5" });
+      .withOptions({ ...answers, backendName: "staging", managerCount: "5" });
 
     expect(result.askedQuestions).toEqual([]);
     result.assertFileContent("acme-managers/Pulumi.staging.yaml", /^ {2}acme-managers:minCount: 5$/m);
@@ -539,6 +540,7 @@ describe("yo dzangolab-azure, choosing managers", () => {
       "projectName",
       "folderName",
       "stackName",
+      "backendName",
       "managerCount",
     ]);
   });
