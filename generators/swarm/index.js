@@ -4,7 +4,7 @@ import Generator from "yeoman-generator";
 
 import AnsibleGenerator from "../ansible/index.js";
 import DisksGenerator from "../disks/index.js";
-import KeyVaultGenerator from "../key-vault/index.js";
+import KeyVaultGenerator, { buildAdminGroupQuestion } from "../key-vault/index.js";
 import LoadBalancerGenerator from "../load-balancer/index.js";
 import ManagersGenerator, { buildManagerQuestions, validateManagerCount } from "../managers/index.js";
 import NfsGenerator from "../nfs/index.js";
@@ -73,6 +73,7 @@ export default class SwarmGenerator extends Generator {
     this.option("projectName", { type: String, desc: "Name of the collection, the title of its readme" });
     this.option("stackName", { type: String, desc: "Pulumi stack every project creates the config for" });
     this.option("backendName", { type: String, desc: "Name of the Pulumi backend: by default, the name of the stack" });
+    this.option("adminGroup", { type: String, desc: "Name of the existing Entra group of the key vault's admins" });
     // Strings, so that "false" stays false: `_optionOrPrompt` turns it into false for a confirm question.
     this.option("provisionManagers", { type: String, desc: "true or false: generate the managers project" });
     this.option("managerCount", { type: Number, desc: "Number of managers, without the original leader" });
@@ -83,8 +84,10 @@ export default class SwarmGenerator extends Generator {
   }
 
   async prompting() {
+    const currentFolderName = basename(this.destinationRoot());
     const answers = await this._optionOrPrompt([
-      ...buildCommonQuestions({ currentFolderName: basename(this.destinationRoot()), generatorName: this.name }),
+      ...buildCommonQuestions({ currentFolderName, generatorName: this.name }),
+      buildAdminGroupQuestion(currentFolderName),
       { message: "Provision managers?", name: "provisionManagers", type: "confirm" },
     ]);
 
@@ -107,6 +110,7 @@ export default class SwarmGenerator extends Generator {
 
     this.props = {
       ...commonOptions,
+      adminGroup: answers.adminGroup,
       managerCount,
       provisionManagers,
       provisionWorkers,
@@ -136,9 +140,11 @@ export default class SwarmGenerator extends Generator {
 
   // The options of each project's generator, besides the three common ones.
   _projectOptions(name) {
-    const { defaultCount, managerCount, maxCount, minCount, provisionManagers, provisionWorkers } = this.props;
+    const { adminGroup, defaultCount, managerCount, maxCount, minCount, provisionManagers, provisionWorkers } = this.props;
 
     switch (name) {
+      case "key-vault":
+        return { adminGroup };
       case "load-balancer":
         // Managers and workers join the swarm through the internal load balancer.
         return { enableInternalLb: provisionManagers || provisionWorkers };
@@ -175,6 +181,7 @@ export default class SwarmGenerator extends Generator {
     }
 
     await this.fs.copyTplAsync(this.templatePath("README.md"), this.destinationPath(folderName, "README.md"), {
+      adminGroup: this.props.adminGroup.trim(),
       backendName: this.props.backendName,
       currentFolderName,
       projectName,

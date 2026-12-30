@@ -7,6 +7,7 @@ The projects of a Docker swarm on Azure, for the `<%= stackName %>` stack: a Pul
 The swarm needs these, but no project here creates them. Make sure that they exist before you run `pulumi up` in the projects of the swarm.
 
 * The Entra group whose members run `pulumi up`. The entra generator, `yo dzangolab-azure:entra`, can create its project.
+* The Entra group `<%- adminGroup %>`, whose members administer the key vault. It can be the same group. The key vault project looks it up by this name, its `adminGroups` setting.
 * A Pulumi backend, to store the state of the projects. The Pulumi azure backend generator, `yo dzangolab-azure:pulumi-azure-backend`, can create its project.
 
 ## Projects
