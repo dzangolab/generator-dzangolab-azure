@@ -84,13 +84,14 @@ const tableNames = (markdown, heading, nextHeading) => {
 };
 
 describe("yo dzangolab-azure:pulumi-azure-backend", () => {
-  it("asks the three common prompts, then the name of the users' group, and nothing about a group with no name", async () => {
+  it("asks the three common prompts, then the resource group and the name of the users' group, and nothing about a group with no name", async () => {
     const result = await runDirectly();
 
     expect(result.askedQuestions.map((question) => question.name)).toEqual([
       "projectName",
       "folderName",
       "stackName",
+      "resourceGroupName",
       "groupName",
     ]);
   });
@@ -98,7 +99,7 @@ describe("yo dzangolab-azure:pulumi-azure-backend", () => {
   it("asks the owners and the members of the group once it has a name, and writes them into the stack config", async () => {
     const result = await runDirectly({ groupName: " acme-users ", members: "a@acme.com, b@acme.com", owners: "a@acme.com" });
 
-    expect(result.askedQuestions.map((question) => question.name).slice(3)).toEqual(["groupName", "owners", "members"]);
+    expect(result.askedQuestions.map((question) => question.name).slice(4)).toEqual(["groupName", "owners", "members"]);
     result.assertFileContent(
       `${FOLDER}/Pulumi.production.yaml`,
       [
@@ -111,10 +112,16 @@ describe("yo dzangolab-azure:pulumi-azure-backend", () => {
     );
   });
 
+  it("writes the resource group typed at the prompt into the stack config", async () => {
+    const result = await runDirectly({ resourceGroupName: " acme-backends " });
+
+    result.assertFileContent(`${FOLDER}/Pulumi.production.yaml`, ':resourceGroupName: "acme-backends"');
+  });
+
   it("takes the group from options, without asking anything", async () => {
     const result = await helpers
       .run(PulumiAzureBackendGenerator, { resolved: backendPath })
-      .withOptions({ ...answers, groupName: "acme-users", members: "a@acme.com", owners: "" });
+      .withOptions({ ...answers, groupName: "acme-users", members: "a@acme.com", owners: "", resourceGroupName: "acme-rg" });
 
     expect(result.askedQuestions).toEqual([]);
     result.assertFileContent(`${FOLDER}/Pulumi.production.yaml`, '    members: ["a@acme.com"]\n    owners: []\n');
@@ -169,6 +176,7 @@ describe("yo dzangolab-azure:pulumi-azure-backend", () => {
         "config:",
         "  acme-pulumi-azure-backend:groups: []",
         "  acme-pulumi-azure-backend:protect: false",
+        '  acme-pulumi-azure-backend:resourceGroupName: "pulumi-backends"',
         "  acme-pulumi-azure-backend:retainOnDelete: false",
         "",
       ].join("\n"),
@@ -573,7 +581,7 @@ describe("yo dzangolab-azure, choosing Pulumi azure backend", () => {
     });
   });
 
-  it("asks the menu and the common prompts once, then the name of the users' group", async () => {
+  it("asks the menu and the common prompts once, then the resource group and the name of the users' group", async () => {
     const result = await runThroughTheMenu();
 
     expect(result.askedQuestions.map((question) => question.name)).toEqual([
@@ -581,6 +589,7 @@ describe("yo dzangolab-azure, choosing Pulumi azure backend", () => {
       "projectName",
       "folderName",
       "stackName",
+      "resourceGroupName",
       "groupName",
     ]);
   });

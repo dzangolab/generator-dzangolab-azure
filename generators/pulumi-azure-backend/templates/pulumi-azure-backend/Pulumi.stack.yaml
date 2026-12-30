@@ -1,6 +1,7 @@
 config:
   <%= projectName %>:groups: []
   <%= projectName %>:protect: false
+  <%= projectName %>:resourceGroupName: <%- JSON.stringify(resourceGroupName) %>
   <%= projectName %>:retainOnDelete: false
 <% if (groupName) { -%>
   <%= projectName %>:usersGroup:
