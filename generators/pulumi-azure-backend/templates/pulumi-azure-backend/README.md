@@ -13,7 +13,7 @@ The project creates none of these: they must exist before it runs.
 * The [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli), logged in with `az login`.
 * [direnv](https://direnv.net/), with `load_dotenv` turned on, to load the environment variables in `.env`.
 * The roles of whoever runs the project: see [Running the project](#running-the-project).
-* An Azure resource group, given by `resourceGroupName`. If it does not exist, the project fails before it provisions anything.
+* The Azure resource group `<%- resourceGroupName %>`, given by `resourceGroupName`. If it does not exist, the project fails before it provisions anything.
 * The passphrase of the project's own secrets: see [The project's own state](#the-projects-own-state).
 * The users of the backend, who will be using it in other Pulumi projects: either their accounts, for the Entra group that the project creates from `usersGroup`, or existing Entra groups, given by `groups`.
 
