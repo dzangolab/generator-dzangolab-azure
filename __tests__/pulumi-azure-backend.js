@@ -1,18 +1,32 @@
+import * as childProcess from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { describe, expect, it } from "@jest/globals";
+import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 import helpers from "yeoman-test";
-
-import { MENU_ENTRIES } from "../generators/app/menu.js";
 
 const backendPath = fileURLToPath(new URL("../generators/pulumi-azure-backend/index.js", import.meta.url));
 const appPath = fileURLToPath(new URL("../generators/app/index.js", import.meta.url));
 
+const SUBSCRIPTION_ID = "11111111-1111-1111-1111-111111111111";
+const TENANT_ID = "22222222-2222-2222-2222-222222222222";
+
+// The Azure CLI, logged in: the tests don't depend on the account of whoever runs them.
+const az = jest.fn();
+
+// Jest ESM mocks apply only to imports made after them.
+jest.unstable_mockModule("node:child_process", () => ({ ...childProcess, execFileSync: az }));
+
+beforeEach(() => {
+  az.mockReset();
+  az.mockImplementation((_command, args) => `${args.includes("tenantId") ? TENANT_ID : SUBSCRIPTION_ID}\n`);
+});
+
 const { default: PulumiAzureBackendGenerator } = await import("../generators/pulumi-azure-backend/index.js");
 const { default: AzureGenerator } = await import("../generators/app/index.js");
+const { MENU_ENTRIES } = await import("../generators/app/menu.js");
 
 const FOLDER = "acme-pulumi-azure-backend";
 
@@ -84,13 +98,15 @@ const tableNames = (markdown, heading, nextHeading) => {
 };
 
 describe("yo dzangolab-azure:pulumi-azure-backend", () => {
-  it("asks the three common prompts, then the name of the users' group, and nothing about a group with no name", async () => {
+  it("asks the three common prompts, then the Azure IDs and the name of the users' group, and nothing about a group with no name", async () => {
     const result = await runDirectly();
 
     expect(result.askedQuestions.map((question) => question.name)).toEqual([
       "projectName",
       "folderName",
       "stackName",
+      "subscriptionId",
+      "tenantId",
       "groupName",
     ]);
   });
@@ -98,7 +114,7 @@ describe("yo dzangolab-azure:pulumi-azure-backend", () => {
   it("asks the owners and the members of the group once it has a name, and writes them into the stack config", async () => {
     const result = await runDirectly({ groupName: " acme-users ", members: "a@acme.com, b@acme.com", owners: "a@acme.com" });
 
-    expect(result.askedQuestions.map((question) => question.name).slice(3)).toEqual(["groupName", "owners", "members"]);
+    expect(result.askedQuestions.map((question) => question.name).slice(5)).toEqual(["groupName", "owners", "members"]);
     result.assertFileContent(
       `${FOLDER}/Pulumi.production.yaml`,
       [
@@ -114,9 +130,10 @@ describe("yo dzangolab-azure:pulumi-azure-backend", () => {
   it("takes the group from options, without asking anything", async () => {
     const result = await helpers
       .run(PulumiAzureBackendGenerator, { resolved: backendPath })
-      .withOptions({ ...answers, groupName: "acme-users", members: "a@acme.com", owners: "" });
+      .withOptions({ ...answers, groupName: "acme-users", members: "a@acme.com", owners: "", subscriptionId: SUBSCRIPTION_ID, tenantId: TENANT_ID });
 
     expect(result.askedQuestions).toEqual([]);
+    expect(az).not.toHaveBeenCalled();
     result.assertFileContent(`${FOLDER}/Pulumi.production.yaml`, '    members: ["a@acme.com"]\n    owners: []\n');
   });
 
@@ -188,6 +205,47 @@ describe("yo dzangolab-azure:pulumi-azure-backend", () => {
       },
       devDependencies: { "@types/node": versions.types_node, typescript: versions.typescript },
     });
+  });
+
+  it("proposes the subscription of the az login account, and its tenant, and writes them in .env.example", async () => {
+    const result = await runDirectly();
+
+    result.assertFileContent(`${FOLDER}/.env.example`, `AZURE_SUBSCRIPTION_ID=${SUBSCRIPTION_ID}\nAZURE_TENANT_ID=${TENANT_ID}\n`);
+  });
+
+  it("proposes the tenant of the subscription typed, not of the current one", async () => {
+    const subscriptionId = "33333333-3333-3333-3333-333333333333";
+
+    await runDirectly({ subscriptionId });
+
+    const [, tenantArguments] = az.mock.calls.find(([, args]) => args.includes("tenantId"));
+    expect(tenantArguments).toEqual(expect.arrayContaining(["--subscription", subscriptionId]));
+  });
+
+  it("leaves the IDs empty without the Azure CLI or a login", async () => {
+    az.mockImplementation(() => {
+      throw new Error("spawnSync az ENOENT");
+    });
+
+    const result = await runDirectly();
+
+    result.assertFileContent(`${FOLDER}/.env.example`, "AZURE_SUBSCRIPTION_ID=\nAZURE_TENANT_ID=\n");
+  });
+
+  it("refuses an ID that is not one, such as the name of a subscription", async () => {
+    const questions = {};
+
+    await helpers.run(PulumiAzureBackendGenerator, { resolved: backendPath }).withAnswers(answers, {
+      callback: (answer, { question }) => {
+        questions[question.name] = question;
+
+        return answer;
+      },
+    });
+
+    expect(await questions.subscriptionId.validate("My subscription")).toMatch("Type an ID");
+    expect(await questions.tenantId.validate(TENANT_ID)).toBe(true);
+    expect(await questions.tenantId.validate("")).toBe(true);
   });
 
   it("generates into a folder that already exists, and keeps the files already there", async () => {
@@ -573,7 +631,7 @@ describe("yo dzangolab-azure, choosing Pulumi azure backend", () => {
     });
   });
 
-  it("asks the menu and the common prompts once, then the name of the users' group", async () => {
+  it("asks the menu and the common prompts once, then the Azure IDs and the name of the users' group", async () => {
     const result = await runThroughTheMenu();
 
     expect(result.askedQuestions.map((question) => question.name)).toEqual([
@@ -581,6 +639,8 @@ describe("yo dzangolab-azure, choosing Pulumi azure backend", () => {
       "projectName",
       "folderName",
       "stackName",
+      "subscriptionId",
+      "tenantId",
       "groupName",
     ]);
   });

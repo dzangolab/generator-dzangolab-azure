@@ -38,8 +38,8 @@ Copy `.env.example` to `.env`. It sets these variables:
 
 | Name | Description |
 |------|-------------|
-| `AZURE_SUBSCRIPTION_ID` | **Required.** Azure subscription of the resource group. `az account show --query id` gives the one of the `az login` account. |
-| `AZURE_TENANT_ID` | **Required.** Entra tenant of the key vaults, and of the groups. `az account show --query tenantId` gives the one of the `az login` account. |
+| `AZURE_SUBSCRIPTION_ID` | **Required.** Azure subscription of the resource group. The generator sets it. If it is empty, `az account show --query id` gives the one of the `az login` account. |
+| `AZURE_TENANT_ID` | **Required.** Entra tenant of the key vaults, and of the groups. The generator sets it. If it is empty, `az account show --query tenantId` gives the one of the `az login` account. |
 | `PULUMI_BACKEND_URL` | `file://./.local`. Don't change it. See [The project's own state](#the-projects-own-state). |
 | `PULUMI_CONFIG_PASSPHRASE` | **Required.** Passphrase of the project's own secrets. Set it. See [The project's own state](#the-projects-own-state). |
 
@@ -63,7 +63,7 @@ load_dotenv = true
     ```bash
     az login
     cp .env.example .env
-    # Set the variables in .env
+    # In .env, check the subscription and the tenant, and set the passphrase
     direnv allow
     npm install
     ```

@@ -260,6 +260,8 @@ const generate = async (folder) => {
     owners: "alice@example.com",
     projectName: `${PREFIX}-pulumi-azure-backend`,
     stackName: STACK,
+    subscriptionId: "",
+    tenantId: "",
   };
 
   await helpers
